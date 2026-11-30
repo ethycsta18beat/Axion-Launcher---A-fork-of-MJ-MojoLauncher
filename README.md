@@ -1,91 +1,103 @@
-<H1 align="center">MojoLauncher (a.k.a. MJLauncher)</H1>
+Axion Launcher
 
-<a href="./README_RU.md">Readme на русском</a>
+A familiar Minecraft Java experience, with a new identity.
 
-<img src="./app_mojo/src/main/assets/mojo.png" align="left" width="150" height="150" alt="MojoLauncher logo">
+Axion Launcher is an independent Android launcher project based on "MojoLauncher" (https://github.com/MojoLauncher/MojoLauncher), with a focus on creating a refreshed interface and a distinct experience for Minecraft Java Edition players on Android.
 
-[![Android CI](https://github.com/MojoLauncher/MojoLauncher/workflows/Android%20CI/badge.svg)](https://github.com/MojoLauncher/MojoLauncher/actions)
-[![GitHub commit activity](https://img.shields.io/github/commit-activity/m/MojoLauncher/MojoLauncher)](https://github.com/MojoLauncher/MojoLauncher/actions)
-[![Discord](https://img.shields.io/discord/1365346109131722753.svg?label=&logo=discord&logoColor=ffffff&color=7389D8&labelColor=6A7EC2)](https://discord.gg/VHdwQFsaGX)
+The idea is simple: keep what makes the original launcher useful, while giving it a personality of its own.
 
-* MojoLauncher is a launcher, based on [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher), that allows you to play Minecraft: Java Edition on your Android device!
+---
 
-* It can run almost every version of Minecraft, allowing you to use .jar only installers to install modloaders such as [Forge](https://files.minecraftforge.net/) and [Fabric](http://fabricmc.net/) and mods like [OptiFine](https://optifine.net).
+About the project
 
-## Navigation
-- [Introduction](#introduction)
-- [Getting MojoLauncher](#getting-mojolauncher)
-- [Building](#building) 
-- [Current roadmap](#current-roadmap) 
-- [License](#license) 
-- [Contributing](#contributing) 
-- [Credits & Third party components and their licenses](#credits--third-party-components-and-their-licenses-if-available)
+Axion Launcher is being developed by ethycsta18beat.
 
-## Introduction 
-* MojoLauncher is a Minecraft: Java Edition launcher for Android based on [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher)
-* This launcher can launch almost all available Minecraft versions ranging from rd-132211 to 26.x snapshots (including Combat Test versions). 
-* Modding via Forge and Fabric are also supported. 
+This project started with a simple idea: take an existing Minecraft Java launcher, understand how it works, and gradually turn it into something that feels like its own product.
 
-## Getting MojoLauncher
+I'm working towards a launcher that feels clean, familiar, lightweight in its design, and comfortable to use on a mobile screen.
 
-You can get MojoLauncher via four methods:
+This is an independent project and is not officially affiliated with Mojang Studios, Microsoft, or the original MojoLauncher developers.
 
-1. You can get the prebuilt app from the [releases section](http://github.com/mojolauncher/mojolauncher/releases).
+Project goals
 
-2. You can get it from Google Play by clicking on this badge:
-[![Google Play](https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png)](https://play.google.com/store/apps/details?id=git.artdeell.mjlaunch)
+- A redesigned and recognizable user interface.
+- A consistent dark theme with cyan and deep-blue accents.
+- A cleaner and more comfortable mobile experience.
+- Proper launcher branding and visual identity.
+- Maintaining the useful functionality inherited from the upstream project.
+- Gradually improving the project without unnecessary complexity.
 
-3. You can get early builds from [Github Actions](http://github.com/mojolauncher/mojolauncher/actions).
+Design direction
 
-4. You can [build](#building) from source.
-## Building   
-* Build the launcher (it will automatically download all required components)
-```
-./gradlew :app_mojo:assembleDebug
-```
-If you are building on Windows:
-* Replace `./gradlew` with `.\gradlew.bat`
-* Make sure `mojoexec`, `sdl`, `glfw` are symlinked into `app_mojo/src/main/jni/`
+Axion Launcher follows a dark, modern visual direction.
 
-## Current roadmap
-- [x] Instance system in favor of profiles
-- [x] Out-of-the box 1.21.5 support
-- [x] mrpack/CurseForge zip import
-- [x] LTW: enable compute shader/image extensions
-- [ ] LTW: resolve issues with Create
-- [ ] LTW: switch to a color-renderable format for framebuffers
-- [ ] Modpack/mod management tool
-- [ ] MMC-compatible instance import
-- [ ] Vintage Story support
-- [ ] Implement common native library standard
+Element| Design
+Primary colour| Cyan
+Secondary colour| Deep blue
+Background| Dark navy
+Interface| Minimal and modern
+Platform| Android
+Target game| Minecraft Java Edition
 
-## Known Issues
-- Some physical mice may have very slow mouse speed
-- On Holy GL4ES, large texture atlases may be distorted (resulting in stretched/blocky textures in modpacks)
-- Probably more, that's why we have a bug tracker ;) 
+The goal isn't to make the interface complicated. It's to make it feel right.
 
-## License
-- MojoLauncher is licensed under [GNU LGPLv3](https://github.com/MojoLauncher/MojoLauncher/blob/v3_openjdk/LICENSE).
+Development status
 
-## Contributing
-Contributions are welcome! We appreciate any type of contribution, not only code. For example, you can help the wiki shape up. You can help the [translation](https://mojolauncher.ru/translate/translator.html) too!
+Currently in development.
 
+Axion Launcher is still being worked on. Features, interface elements and other parts of the project may change as development continues.
 
-Any code change to this repository should be submitted as a pull request. The description should explain what the code does and give steps to execute it.
+Planned improvements include:
 
-## Third party components, licenses and sources (when applicable)
-- [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher): [GNU LGPLv3 License](https://github.com/PojavLauncherTeam/PojavLauncher/blob/v3_openjdk/LICENSE)
-- Android Support Libraries: [Apache License 2.0](https://android.googlesource.com/platform/prebuilts/maven_repo/android/+/master/NOTICE.txt).
-- [Holy GL4ES](https://github.com/artdeell/gl4es_extra_extra/): [MIT License](https://github.com/ptitSeb/gl4es/blob/master/LICENSE).
-- [OpenJDK](https://github.com/PojavLauncherTeam/openjdk-multiarch-jdk8u): [GNU GPLv2 License](https://openjdk.java.net/legal/gplv2+ce.html).
-- [GLFW](https://github.com/MojoLauncher/glfw): [zlib license](https://github.com/MojoLauncher/glfw/blob/glfw34/LICENSE.md)
-- [SDL](https://github.com/MojoLauncher/MojoSDL): [zlib license](https://github.com/MojoLauncher/MojoSDL/blob/main/LICENSE.txt)
-- [LWJGL2-GLFW](https://github.com/MojoLauncher/lwjgl2-glfw): 3-Clause BSD license
-- [LWJGL3](https://github.com/LWJGL/lwjgl3): [BSD-3 License](https://github.com/LWJGL/lwjgl3/blob/master/LICENSE.md).
-- [mojoexec](https://github.com/MojoLauncher/mojoexec): [MIT License](https://github.com/MojoLauncher/mojoexec/blob/master/LICENSE)
-- [Mesa 3D Graphics Library](https://gitlab.freedesktop.org/mesa/mesa): [MIT License](https://docs.mesa3d.org/license.html).
-- [pro-grade](https://github.com/pro-grade/pro-grade) (Java sandboxing security manager): [Apache License 2.0](https://github.com/pro-grade/pro-grade/blob/master/LICENSE.txt).
-- [Authlib-Injector](https://github.com/yushijinhun/authlib-injector) (Used for authorisation via ely.by): [AGPL-3.0](https://github.com/yushijinhun/authlib-injector/blob/develop/LICENSE).
-- [alsoft](https://github.com/kcat/openal-soft/) (Audio output library): [GNU Library General Public License](https://github.com/kcat/openal-soft/blob/master/COPYING) and [Modified PFFFT](https://github.com/kcat/openal-soft/blob/master/LICENSE-pffft).
-- [oboe](https://github.com/google/oboe): [Apache License 2.0](https://github.com/google/oboe/blob/main/LICENSE).
-- Thanks to [Mineskin](https://mineskin.eu/) for providing Minecraft avatars.
+- [ ] Custom launcher branding
+- [ ] Redesigned home screen
+- [ ] Custom application icon
+- [ ] Updated colour scheme
+- [ ] Redesigned settings interface
+- [ ] Custom About and Credits section
+- [ ] Further interface refinements
+
+These are development goals, not claims that the features are already available.
+
+Credits and acknowledgements
+
+Axion Launcher would not exist in its current form without the work of the original developers and contributors.
+
+Special thanks to:
+
+- MojoLauncher contributors — for the original launcher project.
+- PojavLauncher contributors — for the underlying work and contributions to Minecraft Java on Android.
+- Open-source contributors — for the libraries and tools that make projects like this possible.
+
+Original project:
+https://github.com/MojoLauncher/MojoLauncher
+
+All original copyright notices, applicable licences and third-party acknowledgements are retained in accordance with their respective licences.
+
+Open-source licensing
+
+Axion Launcher is based on MojoLauncher, which is licensed under the GNU Lesser General Public License v3.0 (LGPL-3.0).
+
+The applicable upstream licence terms and notices must be respected when modifying, building or redistributing this project.
+
+See the repository's licence files for the applicable terms.
+
+Disclaimer
+
+Axion Launcher is an independent community project.
+
+It is not an official Minecraft product and is not endorsed by, affiliated with, or associated with Mojang Studios or Microsoft.
+
+Minecraft is a trademark of Microsoft Corporation.
+
+Developer
+
+ethycsta18beat
+
+Built with curiosity, patience, and a genuine interest in Minecraft and Android development.
+
+---
+
+Axion Launcher — Your world. Your experience.
+
+Full Credits to Artdell
