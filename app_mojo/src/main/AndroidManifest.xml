@@ -43,7 +43,7 @@
         tools:ignore="UnusedAttribute">
         <activity
             android:name=".MissingStorageActivity"
-            android:exported="false" / android:screenOrientation="landscape">
+            android:exported="false" android:screenOrientation="landscape" />
 
         <meta-data
             android:name="android.max_aspect"
@@ -63,7 +63,7 @@
         <activity
             android:name=".LauncherActivity"
             android:label="@string/app_short_name"
-            android:windowSoftInputMode="adjustResize"/ android:screenOrientation="landscape">
+            android:windowSoftInputMode="adjustResize" android:screenOrientation="landscape" />
         <activity
             android:name=".ImportControlActivity"
             android:configChanges="keyboard|keyboardHidden"
@@ -87,14 +87,14 @@
         <activity
             android:name=".FatalErrorActivity"
             android:configChanges="keyboardHidden|orientation|screenSize|keyboard|navigation"
-            android:theme="@style/Theme.AppCompat.DayNight.Dialog" / android:screenOrientation="landscape">
+            android:theme="@style/Theme.AppCompat.DayNight.Dialog" android:screenOrientation="landscape" />
         <activity android:name=".ShowErrorActivity"
             android:configChanges="keyboardHidden|orientation|screenSize|keyboard|navigation"
-            android:theme="@style/Theme.AppCompat.DayNight.Dialog" / android:screenOrientation="landscape">
+            android:theme="@style/Theme.AppCompat.DayNight.Dialog" android:screenOrientation="landscape" />
         <activity
             android:name=".ExitActivity"
             android:configChanges="keyboardHidden|orientation|screenSize|keyboard|navigation"
-            android:theme="@style/Theme.AppCompat.DayNight.Dialog" / android:screenOrientation="landscape">
+            android:theme="@style/Theme.AppCompat.DayNight.Dialog" android:screenOrientation="landscape" />
         <activity
             android:process=":gui_installer"
             android:name=".awt.AWTActivity"
