@@ -3,6 +3,12 @@
     <!-- Light or not? -->
     <style name="MojoLauncher" parent="@style/Theme.AppCompat.NoActionBar">
         <item name="windowNoTitle">true</item>
+        <item name="colorAccent">#B8B8B8</item>
+        <item name="android:colorAccent">#B8B8B8</item>
+        <item name="colorControlActivated">#B8B8B8</item>
+        <item name="colorControlNormal">#888888</item>
+        <item name="android:windowBackground">@color/background_app</item>
+        <item name="android:windowLightStatusBar">false</item>
         <item name="windowActionBar">false</item>
         <item name="android:windowContentOverlay">@null</item>
         <item name="android:statusBarColor">@color/background_status_bar</item>
