@@ -105,7 +105,9 @@
 		android:id="@+id/edit_profile_button"
 		android:layout_width="@dimen/_52sdp"
 		android:layout_height="@dimen/_52sdp"
-		android:background="?android:attr/selectableItemBackground"
+		android:background="@drawable/axion_button_flat"
+		android:elevation="0dp"
+		android:stateListAnimator="@null"
 
 		android:src="@drawable/ic_px_edit"
 		app:layout_constraintBottom_toBottomOf="@+id/mc_version_spinner"
@@ -128,6 +130,10 @@
 		android:id="@+id/play_button"
 		android:layout_width="match_parent"
 		android:layout_height="@dimen/_62sdp"
+		android:background="@drawable/axion_button_flat"
+		android:textColor="@android:color/white"
+		android:elevation="0dp"
+		android:stateListAnimator="@null"
 
 		android:layout_marginHorizontal="@dimen/_17sdp"
 		android:layout_marginBottom="@dimen/_15sdp"
