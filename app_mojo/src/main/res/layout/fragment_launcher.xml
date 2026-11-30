@@ -138,8 +138,8 @@
 		android:layout_marginHorizontal="@dimen/_17sdp"
 		android:layout_marginBottom="@dimen/_15sdp"
 
-		android:textAllCaps="true"
-		android:text="@string/main_play"
+		android:textAllCaps="false"
+		android:text="@string/axion_play_button"
 		app:layout_constraintBottom_toBottomOf="parent"
 		/>
 
