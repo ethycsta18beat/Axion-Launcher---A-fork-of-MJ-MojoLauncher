@@ -234,9 +234,9 @@ public class LauncherActivity extends BaseActivity {
 
         splash.postDelayed(() -> splash.animate()
                 .alpha(0f)
-                .setDuration(600L)
+                .setDuration(1500L)
                 .withEndAction(() -> decor.removeView(splash))
-                .start(), 250L);
+                .start(), 2000L);
     }
 
     @Override
