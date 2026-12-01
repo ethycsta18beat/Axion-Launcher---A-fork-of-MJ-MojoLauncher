@@ -10,6 +10,10 @@ import android.os.Build;
 import android.os.Bundle;
 import android.system.Os;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.Gravity;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.ImageButton;
 import android.widget.Toast;
 
@@ -159,6 +163,7 @@ public class LauncherActivity extends BaseActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_mojo_ui);
+        showAxionSplash();
         MoJsonDownloader.prepareSubstitutionMap(getAssets());
 
         try {
@@ -202,6 +207,36 @@ public class LauncherActivity extends BaseActivity {
         mProgressLayout.observe(ProgressLayout.DOWNLOAD_VERSION_LIST);
         mProgressLayout.observe(ProgressLayout.INSTANCE_INSTALL);
         mProgressLayout.observe(ProgressLayout.DATA_MIGRATION);
+    }
+
+
+    /**
+     * Shows the Axion mark over a pure black screen, then fades it away
+     * to reveal the already-created launcher underneath.
+     */
+    private void showAxionSplash() {
+        FrameLayout splash = new FrameLayout(this);
+        splash.setBackgroundColor(android.graphics.Color.BLACK);
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.ic_mojo_full);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+
+        int logoSize = (int) (64 * getResources().getDisplayMetrics().density + 0.5f);
+        FrameLayout.LayoutParams logoParams = new FrameLayout.LayoutParams(logoSize, logoSize, Gravity.CENTER);
+        splash.addView(logo, logoParams);
+
+        ViewGroup decor = (ViewGroup) getWindow().getDecorView();
+        decor.addView(splash, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+        ));
+        splash.bringToFront();
+
+        splash.postDelayed(() -> splash.animate()
+                .alpha(0f)
+                .setDuration(600L)
+                .withEndAction(() -> decor.removeView(splash))
+                .start(), 250L);
     }
 
     @Override
