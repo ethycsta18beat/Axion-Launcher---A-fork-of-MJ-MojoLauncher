@@ -1,103 +1,88 @@
-Axion Launcher
+<p align="center">
+  <img src="app_mojo/src/main/res/mipmap-nodpi/axion_launcher_icon.png" width="220" alt="Axion Launcher">
+</p><h1 align="center">AXION LAUNCHER</h1><p align="center">
+  <i>Just another launcher...</i>
+</p><p align="center">
+  <img src="https://img.shields.io/badge/ANDROID-00D9FF?style=for-the-badge" alt="Android">
+  <img src="https://img.shields.io/badge/MINECRAFT%20JAVA-287BFF?style=for-the-badge" alt="Minecraft Java">
+  <img src="https://img.shields.io/badge/OPEN%20SOURCE-00BFFF?style=for-the-badge" alt="Open Source">
+</p>---
 
-A familiar Minecraft Java experience, with a new identity.
+💠 About Axion
 
-Axion Launcher is an independent Android launcher project based on "MojoLauncher" (https://github.com/MojoLauncher/MojoLauncher), with a focus on creating a refreshed interface and a distinct experience for Minecraft Java Edition players on Android.
+Axion Launcher is an independent Android launcher project based on "MojoLauncher" (https://github.com/MojoLauncher/MojoLauncher), built for Minecraft: Java Edition.
 
-The idea is simple: keep what makes the original launcher useful, while giving it a personality of its own.
+A launcher should feel like part of the game, not just a way to open it.
 
----
+Axion aims to bring a cleaner, more comfortable and recognizable experience to Minecraft players, with its own visual identity and personality.
 
-About the project
+A cleaner launcher that feels like Minecraft.
 
-Axion Launcher is being developed by ethycsta18beat.
+✨ Our Vision
 
-This project started with a simple idea: take an existing Minecraft Java launcher, understand how it works, and gradually turn it into something that feels like its own product.
+Axion is built around a simple philosophy:
 
-I'm working towards a launcher that feels clean, familiar, lightweight in its design, and comfortable to use on a mobile screen.
+- Clean experience — A more comfortable and organized launcher experience.
+- Minecraft feeling — Keeping the experience familiar to Minecraft players.
+- Unique identity — A recognizable Axion brand and visual direction.
+- Android focused — Designed with mobile players in mind.
+- Simplicity — Keeping things straightforward without unnecessary complexity.
 
-This is an independent project and is not officially affiliated with Mojang Studios, Microsoft, or the original MojoLauncher developers.
+🌌 Why Axion?
 
-Project goals
+Because sometimes, a fresh identity is all you need.
 
-- A redesigned and recognizable user interface.
-- A consistent dark theme with cyan and deep-blue accents.
-- A cleaner and more comfortable mobile experience.
-- Proper launcher branding and visual identity.
-- Maintaining the useful functionality inherited from the upstream project.
-- Gradually improving the project without unnecessary complexity.
+Axion is more than a name. It's an attempt to give an established launcher foundation a personality of its own.
 
-Design direction
+No unnecessary complications. No over-the-top promises.
 
-Axion Launcher follows a dark, modern visual direction.
+Just a launcher with its own character.
 
-Element| Design
-Primary colour| Cyan
-Secondary colour| Deep blue
-Background| Dark navy
-Interface| Minimal and modern
-Platform| Android
-Target game| Minecraft Java Edition
+📥 Get Axion
 
-The goal isn't to make the interface complicated. It's to make it feel right.
+Want to experience Axion?
 
-Development status
+<p align="center">
+  <a href="https://github.com/ethycsta18beat/Axion-Launcher---A-fork-of-MJ-MojoLauncher/releases">
+    <img src="https://img.shields.io/badge/GET%20AXION-00CFFF?style=for-the-badge" alt="Get Axion">
+  </a>
+</p>Find available downloads and releases in the official repository.
 
-Currently in development.
+❤️ Credits
 
-Axion Launcher is still being worked on. Features, interface elements and other parts of the project may change as development continues.
+Axion Launcher is made possible by the work of others in the open-source community.
 
-Planned improvements include:
+- ethycsta18beat — Axion Launcher developer.
+- Artdell — Special thanks.
+- MojoLauncher contributors — Original launcher foundation.
+- PojavLauncher contributors — Underlying project contributions.
 
-- [ ] Custom launcher branding
-- [ ] Redesigned home screen
-- [ ] Custom application icon
-- [ ] Updated colour scheme
-- [ ] Redesigned settings interface
-- [ ] Custom About and Credits section
-- [ ] Further interface refinements
+Original project: "MojoLauncher" (https://github.com/MojoLauncher/MojoLauncher)
 
-These are development goals, not claims that the features are already available.
+📜 License
 
-Credits and acknowledgements
+Axion Launcher is based on MojoLauncher, licensed under the GNU Lesser General Public License v3.0 (LGPL-3.0).
 
-Axion Launcher would not exist in its current form without the work of the original developers and contributors.
+Please respect all applicable licenses, copyright notices and third-party acknowledgements.
 
-Special thanks to:
+See the repository's LICENSE file for details.
 
-- MojoLauncher contributors — for the original launcher project.
-- PojavLauncher contributors — for the underlying work and contributions to Minecraft Java on Android.
-- Open-source contributors — for the libraries and tools that make projects like this possible.
+⚠️ Disclaimer
 
-Original project:
-https://github.com/MojoLauncher/MojoLauncher
-
-All original copyright notices, applicable licences and third-party acknowledgements are retained in accordance with their respective licences.
-
-Open-source licensing
-
-Axion Launcher is based on MojoLauncher, which is licensed under the GNU Lesser General Public License v3.0 (LGPL-3.0).
-
-The applicable upstream licence terms and notices must be respected when modifying, building or redistributing this project.
-
-See the repository's licence files for the applicable terms.
-
-Disclaimer
-
-Axion Launcher is an independent community project.
-
-It is not an official Minecraft product and is not endorsed by, affiliated with, or associated with Mojang Studios or Microsoft.
+Axion Launcher is an independent community project. It is not affiliated with, endorsed by, or associated with Mojang Studios or Microsoft.
 
 Minecraft is a trademark of Microsoft Corporation.
 
-Developer
-
-ethycsta18beat
-
-Built with curiosity, patience, and a genuine interest in Minecraft and Android development.
-
 ---
 
-Axion Launcher — Your world. Your experience.
-
-Full Credits to Artdell
+<p align="center">
+  <img src="app_mojo/src/main/res/mipmap-nodpi/axion_launcher_icon.png" width="90" alt="Axion">
+  <br>
+  <strong>AXION LAUNCHER</strong>
+  <br>
+  <i>Just another launcher...</i>
+  <br><br>
+  Made with passion by <strong>ethycsta18beat</strong>
+  <br>
+  Special thanks to <strong>Artdell</strong>.
+</p>
