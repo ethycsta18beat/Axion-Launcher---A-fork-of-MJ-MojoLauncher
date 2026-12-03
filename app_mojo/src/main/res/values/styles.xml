@@ -3,16 +3,16 @@
     <!-- Light or not? -->
     <style name="MojoLauncher" parent="@style/Theme.AppCompat.NoActionBar">
         <item name="windowNoTitle">true</item>
-        <item name="colorAccent">#B8B8B8</item>
-        <item name="android:colorAccent">#B8B8B8</item>
-        <item name="colorControlActivated">#B8B8B8</item>
-        <item name="colorControlNormal">#888888</item>
-        <item name="android:windowBackground">@color/background_app</item>
+        <item name="colorAccent">#78DDF5</item>
+        <item name="android:colorAccent">#78DDF5</item>
+        <item name="colorControlActivated">#78DDF5</item>
+        <item name="colorControlNormal">#8EB9C9</item>
+        <item name="android:windowBackground">@drawable/axion_background</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="windowActionBar">false</item>
         <item name="android:windowContentOverlay">@null</item>
         <item name="android:statusBarColor">@color/background_status_bar</item>
-        <item name="android:navigationBarColor">@color/background_app</item>
+        <item name="android:navigationBarColor">@color/background_status_bar</item>
         <item name="preferenceTheme">@style/PreferenceThemeOverlay.v14.Material</item>
         <item name="android:textSize">@dimen/_12ssp</item>
         <item name="dialogCornerRadius">0dp</item>
@@ -51,7 +51,6 @@
     <style name="MojoLauncher.Button.Toggle" parent="MojoLauncher.Button">
         <item name="android:background">@drawable/button_flat_toggle</item>
     </style>
-
 
     <style name="LauncherFragment_Divider">
         <item name="android:layout_width">@dimen/padding_tiny</item>

@@ -8,7 +8,7 @@
 	android:layout_width="match_parent"
 	android:layout_height="match_parent"
 	android:orientation="vertical"
-	android:background="@color/background_app">
+	android:background="@drawable/axion_background">
 	<ScrollView
 		android:layout_width="match_parent"
 		android:layout_height="0dp"
@@ -49,7 +49,6 @@
 				app:layout_constraintTop_toTopOf="parent"
 				app:layout_constraintStart_toEndOf="@id/social_divider"
 				app:layout_constraintEnd_toEndOf="parent"/>
-
 
 			<com.kdt.mcgui.LauncherMenuButton
 				android:id="@+id/custom_control_button"
@@ -114,7 +113,6 @@
 		app:layout_constraintEnd_toEndOf="parent"
 		app:layout_constraintTop_toTopOf="@+id/mc_version_spinner" />
 
-
 	<!-- This view is for cosmetic purpose only -->
 	<View
 		android:id="@+id/_background_display_view"
@@ -144,4 +142,3 @@
 		/>
 
 </androidx.constraintlayout.widget.ConstraintLayout>
-
