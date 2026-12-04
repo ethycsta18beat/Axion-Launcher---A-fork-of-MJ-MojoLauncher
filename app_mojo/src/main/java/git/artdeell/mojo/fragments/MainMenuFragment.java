@@ -54,6 +54,7 @@ public class MainMenuFragment extends Fragment {
         Button mInstallJarButton = view.findViewById(R.id.install_jar_button);
         Button mShareLogsButton = view.findViewById(R.id.share_logs_button);
         Button mOpenDirectoryButton = view.findViewById(R.id.open_files_button);
+        Button mBrowseModsButton = view.findViewById(R.id.browse_mods_button);
 
         ImageButton mEditProfileButton = view.findViewById(R.id.edit_profile_button);
         Button mPlayButton = view.findViewById(R.id.play_button);
@@ -70,6 +71,11 @@ public class MainMenuFragment extends Fragment {
         mShareLogsButton.setOnClickListener((v) -> shareLog(requireContext()));
 
         mOpenDirectoryButton.setOnClickListener((v)-> openGameDirectory(v.getContext()));
+        mBrowseModsButton.setOnClickListener(v -> {
+            Bundle args = new Bundle();
+            args.putBoolean(SearchModFragment.ARG_BROWSE_MODS, true);
+            Tools.swapFragment(requireActivity(), SearchModFragment.class, SearchModFragment.TAG, args);
+        });
 
 
         mNewsButton.setOnLongClickListener((v)->{

@@ -72,4 +72,14 @@ public interface ModpackApi {
      * @param selectedVersion The selected version
      */
     LoaderInstaller installModpack(ModDetail modDetail, int selectedVersion) throws IOException;
+
+    /** Install one Modrinth mod JAR into the currently selected instance. */
+    default void handleModInstallation(Context context, ModDetail modDetail, int selectedVersion) {
+        throw new UnsupportedOperationException("Individual mod installation is not supported by this API");
+    }
+
+    /** Whether a selected mod version matches the active instance's Minecraft version and loader. */
+    default boolean isModVersionCompatible(ModDetail modDetail, int selectedVersion) {
+        return true;
+    }
 }

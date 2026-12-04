@@ -1,10 +1,18 @@
 package git.artdeell.mojo.modding.modpacks.api;
 
+import android.content.Context;
+import android.widget.Toast;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.kdt.mcgui.ProgressLayout;
 
 import git.artdeell.mojo.R;
+import git.artdeell.mojo.MojoApplication;
+import git.artdeell.mojo.instances.Instance;
+import git.artdeell.mojo.instances.Instances;
+import git.artdeell.mojo.progresskeeper.DownloaderProgressWrapper;
+import git.artdeell.mojo.utils.DownloadUtils;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.downloader.Downloader;
 import git.artdeell.mojo.downloader.TaskMetadata;
@@ -31,6 +39,7 @@ import java.net.URL;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Arrays;
 import java.util.zip.ZipFile;
 
 public class ModrinthApi implements ModpackApi{
@@ -97,35 +106,180 @@ public class ModrinthApi implements ModpackApi{
 
         JsonArray response = mApiHandler.get(String.format("project/%s/version", item.id), JsonArray.class);
         if(response == null) return null;
-        System.out.println(response);
-        String[] names = new String[response.size()];
-        String[] mcNames = new String[response.size()];
-        String[] urls = new String[response.size()];
-        String[] hashes = new String[response.size()];
+        ArrayList<String> names = new ArrayList<>();
+        ArrayList<String> mcNames = new ArrayList<>();
+        ArrayList<String> urls = new ArrayList<>();
+        ArrayList<String> hashes = new ArrayList<>();
+        ArrayList<String> gameVersionLists = new ArrayList<>();
+        ArrayList<String> loaderLists = new ArrayList<>();
+        ArrayList<String> fileNames = new ArrayList<>();
 
-        for (int i=0; i<response.size(); ++i) {
+        for (int i = 0; i < response.size(); ++i) {
             JsonObject version = response.get(i).getAsJsonObject();
-            names[i] = version.get("name").getAsString();
-            mcNames[i] = version.get("game_versions").getAsJsonArray().get(0).getAsString();
-            urls[i] = version.get("files").getAsJsonArray().get(0).getAsJsonObject().get("url").getAsString();
-            // Assume there may not be hashes, in case the API changes
-            JsonObject hashesMap = version.getAsJsonArray("files").get(0).getAsJsonObject()
-                    .get("hashes").getAsJsonObject();
-            if(hashesMap == null || hashesMap.get("sha1") == null){
-                hashes[i] = null;
-                continue;
+            JsonArray gameVersions = version.getAsJsonArray("game_versions");
+            JsonArray loaders = version.getAsJsonArray("loaders");
+            JsonArray files = version.getAsJsonArray("files");
+            if (gameVersions == null || gameVersions.size() == 0 ||
+                    loaders == null || loaders.size() == 0 ||
+                    files == null || files.size() == 0) continue;
+
+            JsonObject selectedFile = null;
+            for (int fileIndex = 0; fileIndex < files.size(); fileIndex++) {
+                JsonObject candidate = files.get(fileIndex).getAsJsonObject();
+                String candidateName = candidate.has("filename") && !candidate.get("filename").isJsonNull()
+                        ? candidate.get("filename").getAsString() : "";
+                if (candidateName.toLowerCase(java.util.Locale.ROOT).endsWith(".jar")) {
+                    if (selectedFile == null || (candidate.has("primary") && candidate.get("primary").getAsBoolean())) {
+                        selectedFile = candidate;
+                    }
+                    if (candidate.has("primary") && candidate.get("primary").getAsBoolean()) break;
+                }
+            }
+            if (selectedFile == null || !selectedFile.has("url") || selectedFile.get("url").isJsonNull()) continue;
+
+            StringBuilder gameVersionText = new StringBuilder();
+            for (int gameIndex = 0; gameIndex < gameVersions.size(); gameIndex++) {
+                if (gameVersionText.length() > 0) gameVersionText.append(", ");
+                gameVersionText.append(gameVersions.get(gameIndex).getAsString());
+            }
+            StringBuilder loaderText = new StringBuilder();
+            for (int loaderIndex = 0; loaderIndex < loaders.size(); loaderIndex++) {
+                String loader = loaders.get(loaderIndex).getAsString().toLowerCase(java.util.Locale.ROOT);
+                if (loaderText.length() > 0) loaderText.append(", ");
+                loaderText.append(loader);
             }
 
-            hashes[i] = hashesMap.get("sha1").getAsString();
+            names.add(version.has("name") ? version.get("name").getAsString() : "Mod version");
+            mcNames.add(gameVersionText.toString());
+            gameVersionLists.add(gameVersionText.toString());
+            loaderLists.add(loaderText.toString());
+            urls.add(selectedFile.get("url").getAsString());
+            fileNames.add(selectedFile.get("filename").getAsString());
+            JsonObject hashesMap = selectedFile.has("hashes") && selectedFile.get("hashes").isJsonObject()
+                    ? selectedFile.getAsJsonObject("hashes") : null;
+            hashes.add(hashesMap != null && hashesMap.has("sha1") && !hashesMap.get("sha1").isJsonNull()
+                    ? hashesMap.get("sha1").getAsString() : null);
         }
 
-        return new ModDetail(item, names, mcNames, urls, hashes);
+        return new ModDetail(item,
+                names.toArray(new String[0]),
+                mcNames.toArray(new String[0]),
+                urls.toArray(new String[0]),
+                hashes.toArray(new String[0]),
+                gameVersionLists.toArray(new String[0]),
+                loaderLists.toArray(new String[0]),
+                fileNames.toArray(new String[0]));
     }
 
     @Override
     public LoaderInstaller installModpack(ModDetail modDetail, int selectedVersion) throws IOException{
-        //TODO considering only modpacks for now
         return ModpackInstaller.downloadModpack(modDetail, selectedVersion, this::installMrpack);
+    }
+
+    public static String getSelectedMinecraftVersion() {
+        ProfileCompatibility compatibility = getSelectedProfileCompatibility();
+        return compatibility == null ? null : compatibility.minecraftVersion;
+    }
+
+    private static ProfileCompatibility getSelectedProfileCompatibility() {
+        Instance instance = Instances.loadSelectedInstance();
+        if (instance == null || instance.versionId == null) return null;
+        String versionId = instance.versionId;
+        String loader;
+        String loaderPrefix;
+        if (versionId.startsWith("fabric-loader-")) {
+            loader = "fabric";
+            loaderPrefix = "fabric-loader-";
+        } else if (versionId.startsWith("quilt-loader-")) {
+            loader = "quilt";
+            loaderPrefix = "quilt-loader-";
+        } else {
+            return null;
+        }
+        String loaderAndGameVersion = versionId.substring(loaderPrefix.length());
+        int separator = loaderAndGameVersion.lastIndexOf('-');
+        if (separator <= 0 || separator == loaderAndGameVersion.length() - 1) return null;
+        return new ProfileCompatibility(loader, loaderAndGameVersion.substring(separator + 1));
+    }
+
+    private static class ProfileCompatibility {
+        final String loader;
+        final String minecraftVersion;
+        ProfileCompatibility(String loader, String minecraftVersion) {
+            this.loader = loader;
+            this.minecraftVersion = minecraftVersion;
+        }
+    }
+
+    @Override
+    public boolean isModVersionCompatible(ModDetail detail, int selectedVersion) {
+        if (detail == null || detail.versionGameVersions == null || detail.versionLoaders == null ||
+                selectedVersion < 0 || selectedVersion >= detail.versionGameVersions.length ||
+                selectedVersion >= detail.versionLoaders.length) return false;
+        ProfileCompatibility compatibility = getSelectedProfileCompatibility();
+        if (compatibility == null) return false;
+        boolean hasGameVersion = Arrays.asList(detail.versionGameVersions[selectedVersion].split(",\\s*"))
+                .contains(compatibility.minecraftVersion);
+        boolean hasLoader = Arrays.asList(detail.versionLoaders[selectedVersion].split(",\\s*"))
+                .contains(compatibility.loader);
+        return hasGameVersion && hasLoader;
+    }
+
+    @Override
+    public void handleModInstallation(Context context, ModDetail detail, int selectedVersion) {
+        ProgressLayout.setProgress(ProgressLayout.INSTALL_MODPACK, 0, R.string.global_waiting);
+        MojoApplication.sExecutorService.execute(() -> {
+            try {
+                installMod(detail, selectedVersion);
+                Tools.runOnUiThread(() -> Toast.makeText(context, R.string.mod_download_success, Toast.LENGTH_SHORT).show());
+            } catch (IOException e) {
+                Tools.showErrorRemote(context, R.string.mod_download_failed, e);
+            } finally {
+                ProgressLayout.clearProgress(ProgressLayout.INSTALL_MODPACK);
+            }
+        });
+    }
+
+    private void installMod(ModDetail detail, int selectedVersion) throws IOException {
+        if (!isModVersionCompatible(detail, selectedVersion)) {
+            throw new IOException("This mod version does not match the selected Fabric/Quilt instance.");
+        }
+        if (detail.versionFileNames == null || selectedVersion < 0 ||
+                selectedVersion >= detail.versionFileNames.length) {
+            throw new IOException("Modrinth did not provide a downloadable JAR for this version.");
+        }
+        Instance instance = Instances.loadSelectedInstance();
+        if (instance == null) throw new IOException("No Minecraft instance is selected.");
+
+        String fileName = git.artdeell.mojo.utils.FileUtils.escapeFileName(detail.versionFileNames[selectedVersion]);
+        if (!fileName.toLowerCase(java.util.Locale.ROOT).endsWith(".jar")) {
+            throw new IOException("The selected Modrinth file is not a JAR.");
+        }
+        File modsDirectory = new File(instance.getGameDirectory(), "mods");
+        git.artdeell.mojo.utils.FileUtils.ensureDirectory(modsDirectory);
+        File destination = new File(modsDirectory, fileName);
+        File temporaryFile = new File(modsDirectory, fileName + ".download");
+        if (temporaryFile.exists() && !temporaryFile.delete()) {
+            throw new IOException("Unable to prepare the mod download file.");
+        }
+
+        DownloadUtils.ensureSha1(temporaryFile, detail.versionHashes[selectedVersion], () ->
+                DownloadUtils.downloadFileMonitored(
+                        detail.versionUrls[selectedVersion],
+                        temporaryFile,
+                        new byte[8192],
+                        new DownloaderProgressWrapper(R.string.mod_download_downloading, ProgressLayout.INSTALL_MODPACK)
+                )
+        );
+
+        if (destination.exists() && !destination.delete()) {
+            temporaryFile.delete();
+            throw new IOException("Unable to replace the existing mod file.");
+        }
+        if (!temporaryFile.renameTo(destination)) {
+            temporaryFile.delete();
+            throw new IOException("Unable to move the downloaded mod into the mods folder.");
+        }
     }
 
     public LoaderInstaller installLocalModpack(String modpackName, File modpackFile, String icon) throws IOException {

@@ -33,6 +33,7 @@ import git.artdeell.mojo.MojoApplication;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.modding.modpacks.ModItemAdapter;
 import git.artdeell.mojo.modding.modpacks.api.CommonApi;
+import git.artdeell.mojo.modding.modpacks.api.ModrinthApi;
 import git.artdeell.mojo.modding.modpacks.api.ModpackApi;
 import git.artdeell.mojo.modding.modpacks.models.SearchFilters;
 import git.artdeell.mojo.utils.profiles.VersionSelectorDialog;
@@ -51,6 +52,8 @@ import java.io.OutputStream;
 public class SearchModFragment extends Fragment implements ModItemAdapter.SearchResultCallback {
 
     public static final String TAG = "SearchModFragment";
+    public static final String ARG_BROWSE_MODS = "browse_mods";
+    private boolean mBrowseMods;
     private View mOverlay;
     private float mOverlayTopCache; // Padding cache reduce resource lookup
 
@@ -119,7 +122,9 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
     @Override
     public void onAttach(@NonNull Context context) {
         super.onAttach(context);
-        modpackApi = new CommonApi(context.getString(R.string.curseforge_api_key));
+        mBrowseMods = getArguments() != null && getArguments().getBoolean(ARG_BROWSE_MODS, false);
+        mSearchFilters.isModpack = !mBrowseMods;
+        modpackApi = mBrowseMods ? new ModrinthApi() : new CommonApi(context.getString(R.string.curseforge_api_key));
     }
 
     @Override
@@ -131,6 +136,11 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
 
         mOverlay = view.findViewById(R.id.search_mod_overlay);
         mSearchEditText = view.findViewById(R.id.search_mod_edittext);
+        if(mBrowseMods) {
+            mSearchEditText.setHint(R.string.hint_search_mod);
+            String selectedVersion = ModrinthApi.getSelectedMinecraftVersion();
+            if(selectedVersion != null) mSearchFilters.mcVersion = selectedVersion;
+        }
         mSearchProgressBar = view.findViewById(R.id.search_mod_progressbar);
         mRecyclerview = view.findViewById(R.id.search_mod_list);
         mStatusTextView = view.findViewById(R.id.search_mod_status_text);
@@ -158,6 +168,7 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
         });
         mFilterButton.setOnClickListener(v -> displayFilterDialog());
         mImportButton = view.findViewById(R.id.mineButton_import_local_modpack);
+        if(mBrowseMods) mImportButton.setVisibility(View.GONE);
         mImportButton.setOnClickListener(v -> {
             mImportLauncher.launch("*/*");
         });
@@ -191,11 +202,11 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
         switch (error) {
             case ERROR_INTERNAL:
                 mStatusTextView.setTextColor(Color.RED);
-                mStatusTextView.setText(R.string.search_modpack_error);
+                mStatusTextView.setText(mBrowseMods ? R.string.search_mod_error : R.string.search_modpack_error);
                 break;
             case ERROR_NO_RESULTS:
                 mStatusTextView.setTextColor(mDefaultTextColor);
-                mStatusTextView.setText(R.string.search_modpack_no_result);
+                mStatusTextView.setText(mBrowseMods ? R.string.search_mod_no_result : R.string.search_modpack_no_result);
                 break;
         }
     }
