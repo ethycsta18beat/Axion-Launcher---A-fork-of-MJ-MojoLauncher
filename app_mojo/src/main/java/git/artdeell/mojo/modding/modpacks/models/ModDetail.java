@@ -53,10 +53,10 @@ public class ModDetail extends ModItem {
                 "versionNames=" + Arrays.toString(versionNames) +
                 ", mcVersionNames=" + Arrays.toString(mcVersionNames) +
                 ", versionIds=" + Arrays.toString(versionUrls) +
-                ", id='" + id + ''' +
-                ", title='" + title + ''' +
-                ", description='" + description + ''' +
-                ", imageUrl='" + imageUrl + ''' +
+                ", id='" + id + "'" +
+                ", title='" + title + "'" +
+                ", description='" + description + "'" +
+                ", imageUrl='" + imageUrl + "'" +
                 ", apiSource=" + apiSource +
                 ", isModpack=" + isModpack +
                 '}';
