@@ -177,6 +177,8 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                     mExtendedSpinner = mExtendedLayout.findViewById(R.id.mod_extended_version_spinner);
                     mExtendedErrorTextView = mExtendedLayout.findViewById(R.id.mod_extended_error_textview);
 
+                    mExtendedButton.setText(mModItem != null && !mModItem.isModpack
+                            ? R.string.mod_download_action : R.string.generic_install);
                     mExtendedButton.setOnClickListener(v1 -> {
                         if(mModDetail == null) return;
                         if(mModDetail.isModpack) {
