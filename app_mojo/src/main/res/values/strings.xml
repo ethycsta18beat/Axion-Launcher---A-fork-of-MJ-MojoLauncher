@@ -162,6 +162,7 @@
     <string name="main_share_logs">Share log file</string>
     <string name="main_install_jar_file">Execute a .jar</string>
     <string name="main_browse_mods">Add/Browse Mods</string>
+    <string name="main_browse_resource_packs">Add/Browse Resource Packs</string>
     <string name="main_play">Play</string>
     <string name="axion_play_button">Cook my device</string>
     <string name="autoram_info_msg">Memory set to %d MB</string>
@@ -336,6 +337,15 @@
 
     <string name="hint_search_modpack">Search for modpacks</string>
     <string name="hint_search_mod">Search for mods</string>
+    <string name="hint_search_resource_packs">Search for resource packs</string>
+    <string name="search_resource_pack_no_result">No resource packs found</string>
+    <string name="search_resource_pack_error">Failed to find resource packs</string>
+    <string name="resource_pack_no_versions">No downloadable versions are available for this resource pack.</string>
+    <string name="resource_pack_versions_error">Failed to load resource-pack versions. Please try again.</string>
+    <string name="resource_pack_download_downloading">Downloading resource pack</string>
+    <string name="resource_pack_download_failed">Failed to download resource pack</string>
+    <string name="resource_pack_download_success">Resource pack installed successfully</string>
+    <string name="resource_pack_download_action">Download resource pack</string>
 
     <string name="preference_vulkan_driver_system_title">Use system Vulkan driver</string>
     <string name="preference_vulkan_driver_system_description">Force the launcher to use the system Vulkan driver. Affects anything that uses Vulkan API.</string>

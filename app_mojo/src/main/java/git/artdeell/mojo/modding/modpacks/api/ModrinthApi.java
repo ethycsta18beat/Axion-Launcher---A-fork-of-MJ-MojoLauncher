@@ -44,7 +44,12 @@ import java.util.zip.ZipFile;
 
 public class ModrinthApi implements ModpackApi{
     private final ApiHandler mApiHandler;
-    public ModrinthApi(){
+    private final boolean mResourcePackMode;
+
+    public ModrinthApi(){ this(false); }
+
+    public ModrinthApi(boolean resourcePackMode){
+        mResourcePackMode = resourcePackMode;
         mApiHandler = new ApiHandler("https://api.modrinth.com/v2");
     }
 
@@ -66,7 +71,8 @@ public class ModrinthApi implements ModpackApi{
         HashMap<String, Object> params = new HashMap<>();
         StringBuilder facetString = new StringBuilder();
         facetString.append("[");
-        facetString.append(String.format("[\"project_type:%s\"]", searchFilters.isModpack ? "modpack" : "mod"));
+        String projectType = mResourcePackMode ? "resourcepack" : (searchFilters.isModpack ? "modpack" : "mod");
+        facetString.append(String.format("[\"project_type:%s\"]", projectType));
         if(searchFilters.mcVersion != null && !searchFilters.mcVersion.isEmpty())
             facetString.append(String.format(",[\"versions:%s\"]", searchFilters.mcVersion));
         facetString.append("]");
@@ -99,7 +105,7 @@ public class ModrinthApi implements ModpackApi{
 
             items[i] = new ModItem(
                     Constants.SOURCE_MODRINTH,
-                    hit.get("project_type").getAsString().equals("modpack"),
+                    !mResourcePackMode && hit.get("project_type").getAsString().equals("modpack"),
                     hit.get("project_id").getAsString(),
                     hit.get("title").getAsString(),
                     description,
@@ -116,6 +122,7 @@ public class ModrinthApi implements ModpackApi{
 
     @Override
     public ModDetail getModDetails(ModItem item) {
+        if (mResourcePackMode) return getResourcePackDetails(item);
 
         JsonArray response = mApiHandler.get(String.format("project/%s/version", item.id), JsonArray.class);
         if(response == null) return null;
@@ -184,6 +191,70 @@ public class ModrinthApi implements ModpackApi{
                 fileNames.toArray(new String[0]));
     }
 
+
+    private ModDetail getResourcePackDetails(ModItem item) {
+        JsonArray response = mApiHandler.get(String.format("project/%s/version", item.id), JsonArray.class);
+        if (response == null) return null;
+        ArrayList<String> names = new ArrayList<>();
+        ArrayList<String> urls = new ArrayList<>();
+        ArrayList<String> hashes = new ArrayList<>();
+        ArrayList<String> fileNames = new ArrayList<>();
+
+        for (int i = 0; i < response.size(); i++) {
+            JsonObject version = response.get(i).getAsJsonObject();
+            JsonArray files = version.getAsJsonArray("files");
+            if (files == null || files.size() == 0) continue;
+            JsonObject selectedFile = null;
+            for (int fileIndex = 0; fileIndex < files.size(); fileIndex++) {
+                JsonObject candidate = files.get(fileIndex).getAsJsonObject();
+                String candidateName = candidate.has("filename") && !candidate.get("filename").isJsonNull()
+                        ? candidate.get("filename").getAsString() : "";
+                if (candidateName.toLowerCase(java.util.Locale.ROOT).endsWith(".zip")) {
+                    if (selectedFile == null || (candidate.has("primary") &&
+                            !candidate.get("primary").isJsonNull() && candidate.get("primary").getAsBoolean())) selectedFile = candidate;
+                    if (candidate.has("primary") && !candidate.get("primary").isJsonNull() &&
+                            candidate.get("primary").getAsBoolean()) break;
+                }
+            }
+            if (selectedFile == null || !selectedFile.has("url") || selectedFile.get("url").isJsonNull()) continue;
+
+            String versionName = version.has("name") && !version.get("name").isJsonNull() ? version.get("name").getAsString() : "";
+            String versionNumber = version.has("version_number") && !version.get("version_number").isJsonNull() ? version.get("version_number").getAsString() : "";
+            if (versionName.isEmpty()) versionName = versionNumber;
+            if (versionName.isEmpty()) versionName = "Resource pack version";
+            StringBuilder displayName = new StringBuilder(versionName);
+            if (!versionNumber.isEmpty() && !versionNumber.equals(versionName)) displayName.append(" (").append(versionNumber).append(")");
+            if (version.has("date_published") && !version.get("date_published").isJsonNull()) {
+                String published = version.get("date_published").getAsString();
+                if (published.length() >= 10) published = published.substring(0, 10);
+                displayName.append(" · ").append(published);
+            }
+            if (version.has("version_type") && !version.get("version_type").isJsonNull()) {
+                String type = version.get("version_type").getAsString();
+                if (!type.isEmpty()) displayName.append(" · ").append(type);
+            }
+            JsonArray gameVersions = version.getAsJsonArray("game_versions");
+            if (gameVersions != null && gameVersions.size() > 0) {
+                displayName.append(" · MC ");
+                int visibleVersions = Math.min(3, gameVersions.size());
+                for (int gameIndex = 0; gameIndex < visibleVersions; gameIndex++) {
+                    if (gameIndex > 0) displayName.append(", ");
+                    displayName.append(gameVersions.get(gameIndex).getAsString());
+                }
+                if (gameVersions.size() > visibleVersions) displayName.append(" +").append(gameVersions.size() - visibleVersions);
+            }
+            names.add(displayName.toString());
+            urls.add(selectedFile.get("url").getAsString());
+            fileNames.add(selectedFile.get("filename").getAsString());
+            JsonObject hashesMap = selectedFile.has("hashes") && selectedFile.get("hashes").isJsonObject()
+                    ? selectedFile.getAsJsonObject("hashes") : null;
+            hashes.add(hashesMap != null && hashesMap.has("sha1") && !hashesMap.get("sha1").isJsonNull()
+                    ? hashesMap.get("sha1").getAsString() : null);
+        }
+        return new ModDetail(item, names.toArray(new String[0]), new String[names.size()],
+                urls.toArray(new String[0]), hashes.toArray(new String[0]), null, null, fileNames.toArray(new String[0]));
+    }
+
     @Override
     public LoaderInstaller installModpack(ModDetail modDetail, int selectedVersion) throws IOException{
         return ModpackInstaller.downloadModpack(modDetail, selectedVersion, this::installMrpack);
@@ -226,6 +297,7 @@ public class ModrinthApi implements ModpackApi{
 
     @Override
     public boolean isModVersionCompatible(ModDetail detail, int selectedVersion) {
+        if (mResourcePackMode) return true;
         if (detail == null || detail.versionGameVersions == null || detail.versionLoaders == null ||
                 selectedVersion < 0 || selectedVersion >= detail.versionGameVersions.length ||
                 selectedVersion >= detail.versionLoaders.length) return false;
@@ -243,14 +315,59 @@ public class ModrinthApi implements ModpackApi{
         ProgressLayout.setProgress(ProgressLayout.INSTALL_MODPACK, 0, R.string.global_waiting);
         MojoApplication.sExecutorService.execute(() -> {
             try {
-                installMod(detail, selectedVersion);
-                Tools.runOnUiThread(() -> Toast.makeText(context, R.string.mod_download_success, Toast.LENGTH_SHORT).show());
+                if (mResourcePackMode) {
+                    installResourcePack(detail, selectedVersion);
+                    Tools.runOnUiThread(() -> Toast.makeText(context, R.string.resource_pack_download_success, Toast.LENGTH_SHORT).show());
+                } else {
+                    installMod(detail, selectedVersion);
+                    Tools.runOnUiThread(() -> Toast.makeText(context, R.string.mod_download_success, Toast.LENGTH_SHORT).show());
+                }
             } catch (IOException e) {
-                Tools.showErrorRemote(context, R.string.mod_download_failed, e);
+                Tools.showErrorRemote(context, mResourcePackMode ? R.string.resource_pack_download_failed : R.string.mod_download_failed, e);
             } finally {
                 ProgressLayout.clearProgress(ProgressLayout.INSTALL_MODPACK);
             }
         });
+    }
+
+
+    private void installResourcePack(ModDetail detail, int selectedVersion) throws IOException {
+        if (detail == null || detail.versionFileNames == null || detail.versionUrls == null ||
+                selectedVersion < 0 || selectedVersion >= detail.versionFileNames.length ||
+                selectedVersion >= detail.versionUrls.length) throw new IOException("No downloadable resource-pack file is available for this version.");
+        Instance instance = Instances.loadSelectedInstance();
+        if (instance == null) throw new IOException("No Minecraft instance is selected.");
+        String fileName = FileUtils.escapeFileName(detail.versionFileNames[selectedVersion]);
+        if (!fileName.toLowerCase(java.util.Locale.ROOT).endsWith(".zip")) throw new IOException("The selected Modrinth file is not a ZIP resource pack.");
+
+        File resourcePacksDirectory = new File(instance.getGameDirectory(), "resourcepacks");
+        FileUtils.ensureDirectory(resourcePacksDirectory);
+        File temporaryFile = File.createTempFile("axion-pack-", ".download", resourcePacksDirectory);
+        try {
+            String sha1 = detail.versionHashes != null && selectedVersion < detail.versionHashes.length
+                    ? detail.versionHashes[selectedVersion] : null;
+            if (sha1 == null) {
+                DownloadUtils.downloadFileMonitored(detail.versionUrls[selectedVersion], temporaryFile, new byte[8192],
+                        new DownloaderProgressWrapper(R.string.resource_pack_download_downloading, ProgressLayout.INSTALL_MODPACK));
+            } else {
+                DownloadUtils.ensureSha1(temporaryFile, sha1, () ->
+                        DownloadUtils.downloadFileMonitored(detail.versionUrls[selectedVersion], temporaryFile, new byte[8192],
+                                new DownloaderProgressWrapper(R.string.resource_pack_download_downloading, ProgressLayout.INSTALL_MODPACK)));
+            }
+            try (ZipFile archive = new ZipFile(temporaryFile)) {
+                if (archive.getEntry("pack.mcmeta") == null) throw new IOException("The ZIP does not contain pack.mcmeta at its root and is not a valid resource-pack archive.");
+            }
+            File destination = new File(resourcePacksDirectory, fileName);
+            if (destination.exists()) {
+                String baseName = fileName.substring(0, fileName.length() - 4);
+                int suffix = 1;
+                do { destination = new File(resourcePacksDirectory, baseName + " (" + suffix++ + ").zip"); }
+                while (destination.exists());
+            }
+            if (!temporaryFile.renameTo(destination)) throw new IOException("Unable to move the resource pack into the selected instance's resourcepacks folder.");
+        } finally {
+            if (temporaryFile.exists()) temporaryFile.delete();
+        }
     }
 
     private void installMod(ModDetail detail, int selectedVersion) throws IOException {

@@ -55,6 +55,7 @@ public class MainMenuFragment extends Fragment {
         Button mShareLogsButton = view.findViewById(R.id.share_logs_button);
         Button mOpenDirectoryButton = view.findViewById(R.id.open_files_button);
         Button mBrowseModsButton = view.findViewById(R.id.browse_mods_button);
+        Button mBrowseResourcePacksButton = view.findViewById(R.id.browse_resource_packs_button);
 
         ImageButton mEditProfileButton = view.findViewById(R.id.edit_profile_button);
         Button mPlayButton = view.findViewById(R.id.play_button);
@@ -74,6 +75,11 @@ public class MainMenuFragment extends Fragment {
         mBrowseModsButton.setOnClickListener(v -> {
             Bundle args = new Bundle();
             args.putBoolean(SearchModFragment.ARG_BROWSE_MODS, true);
+            Tools.swapFragment(requireActivity(), SearchModFragment.class, SearchModFragment.TAG, args);
+        });
+        mBrowseResourcePacksButton.setOnClickListener(v -> {
+            Bundle args = new Bundle();
+            args.putBoolean(SearchModFragment.ARG_BROWSE_RESOURCE_PACKS, true);
             Tools.swapFragment(requireActivity(), SearchModFragment.class, SearchModFragment.TAG, args);
         });
 
