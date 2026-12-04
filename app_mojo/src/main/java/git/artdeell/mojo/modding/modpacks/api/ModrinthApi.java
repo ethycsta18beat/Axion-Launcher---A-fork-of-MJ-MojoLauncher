@@ -85,13 +85,26 @@ public class ModrinthApi implements ModpackApi{
         ModItem[] items = new ModItem[responseHits.size()];
         for(int i=0; i<responseHits.size(); ++i){
             JsonObject hit = responseHits.get(i).getAsJsonObject();
+            String author = hit.has("author") && !hit.get("author").isJsonNull()
+                    ? hit.get("author").getAsString() : null;
+            String description = hit.has("description") && !hit.get("description").isJsonNull()
+                    ? hit.get("description").getAsString() : "";
+            StringBuilder metadata = new StringBuilder();
+            if (author != null && !author.isEmpty()) metadata.append("by ").append(author);
+            if (hit.has("downloads") && !hit.get("downloads").isJsonNull()) {
+                if (metadata.length() > 0) metadata.append(" · ");
+                metadata.append(String.format(java.util.Locale.ROOT, "%,d downloads", hit.get("downloads").getAsLong()));
+            }
+            if (metadata.length() > 0) description = metadata + "\n" + description;
+
             items[i] = new ModItem(
                     Constants.SOURCE_MODRINTH,
                     hit.get("project_type").getAsString().equals("modpack"),
                     hit.get("project_id").getAsString(),
                     hit.get("title").getAsString(),
-                    hit.get("description").getAsString(),
-                    hit.get("icon_url").getAsString()
+                    description,
+                    hit.has("icon_url") && !hit.get("icon_url").isJsonNull()
+                            ? hit.get("icon_url").getAsString() : null
             );
         }
         if(modrinthSearchResult == null) modrinthSearchResult = new ModrinthSearchResult();
