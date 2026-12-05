@@ -128,6 +128,7 @@ public class ModrinthApi implements ModpackApi{
     @Override
     public ModDetail getModDetails(ModItem item) {
         if (mResourcePackMode || mShaderPackMode) return getPackDetails(item);
+        if (item != null && item.isModpack) return getModpackDetails(item);
 
         JsonArray response = mApiHandler.get(String.format("project/%s/version", item.id), JsonArray.class);
         if(response == null) return null;
@@ -197,6 +198,92 @@ public class ModrinthApi implements ModpackApi{
     }
 
 
+    /**
+     * Fetch Modrinth modpack releases. Modpacks are downloadable as .mrpack files,
+     * so they must not pass through the regular mod parser that only accepts JARs.
+     */
+    private ModDetail getModpackDetails(ModItem item) {
+        JsonArray response = mApiHandler.get(String.format("project/%s/version", item.id), JsonArray.class);
+        if (response == null) return null;
+
+        ArrayList<String> names = new ArrayList<>();
+        ArrayList<String> urls = new ArrayList<>();
+        ArrayList<String> hashes = new ArrayList<>();
+        ArrayList<String> fileNames = new ArrayList<>();
+
+        for (int i = 0; i < response.size(); i++) {
+            JsonObject version = response.get(i).getAsJsonObject();
+            JsonArray files = version.getAsJsonArray("files");
+            if (files == null || files.size() == 0) continue;
+
+            JsonObject selectedFile = null;
+            for (int fileIndex = 0; fileIndex < files.size(); fileIndex++) {
+                JsonObject candidate = files.get(fileIndex).getAsJsonObject();
+                String candidateName = candidate.has("filename") && !candidate.get("filename").isJsonNull()
+                        ? candidate.get("filename").getAsString() : "";
+                if (!candidateName.toLowerCase(java.util.Locale.ROOT).endsWith(".mrpack")) continue;
+
+                boolean primary = candidate.has("primary") && !candidate.get("primary").isJsonNull()
+                        && candidate.get("primary").getAsBoolean();
+                if (selectedFile == null || primary) selectedFile = candidate;
+                if (primary) break;
+            }
+
+            if (selectedFile == null || !selectedFile.has("url") || selectedFile.get("url").isJsonNull()) continue;
+            String downloadUrl = selectedFile.get("url").getAsString();
+            String fileName = selectedFile.has("filename") && !selectedFile.get("filename").isJsonNull()
+                    ? selectedFile.get("filename").getAsString() : "";
+            if (downloadUrl.isEmpty() || fileName.isEmpty()) continue;
+
+            String versionName = version.has("name") && !version.get("name").isJsonNull()
+                    ? version.get("name").getAsString() : "";
+            String versionNumber = version.has("version_number") && !version.get("version_number").isJsonNull()
+                    ? version.get("version_number").getAsString() : "";
+            if (versionName.isEmpty()) versionName = versionNumber;
+            if (versionName.isEmpty()) versionName = "Modpack version " + (i + 1);
+
+            StringBuilder displayName = new StringBuilder(versionName);
+            if (!versionNumber.isEmpty() && !versionNumber.equals(versionName)) {
+                displayName.append(" (").append(versionNumber).append(")");
+            }
+            if (version.has("date_published") && !version.get("date_published").isJsonNull()) {
+                String published = version.get("date_published").getAsString();
+                if (published.length() >= 10) published = published.substring(0, 10);
+                if (!published.isEmpty()) displayName.append(" · ").append(published);
+            }
+            if (version.has("version_type") && !version.get("version_type").isJsonNull()) {
+                String type = version.get("version_type").getAsString();
+                if (!type.isEmpty()) displayName.append(" · ").append(type);
+            }
+
+            JsonArray gameVersions = version.getAsJsonArray("game_versions");
+            if (gameVersions != null && gameVersions.size() > 0) {
+                displayName.append(" · MC ");
+                int visibleVersions = Math.min(3, gameVersions.size());
+                for (int gameIndex = 0; gameIndex < visibleVersions; gameIndex++) {
+                    if (gameIndex > 0) displayName.append(", ");
+                    displayName.append(gameVersions.get(gameIndex).getAsString());
+                }
+                if (gameVersions.size() > visibleVersions) {
+                    displayName.append(" +").append(gameVersions.size() - visibleVersions);
+                }
+            }
+
+            names.add(displayName.toString());
+            urls.add(downloadUrl);
+            fileNames.add(fileName);
+
+            JsonObject hashesMap = selectedFile.has("hashes") && selectedFile.get("hashes").isJsonObject()
+                    ? selectedFile.getAsJsonObject("hashes") : null;
+            hashes.add(hashesMap != null && hashesMap.has("sha1") && !hashesMap.get("sha1").isJsonNull()
+                    ? hashesMap.get("sha1").getAsString() : null);
+        }
+
+        return new ModDetail(item, names.toArray(new String[0]), new String[names.size()],
+                urls.toArray(new String[0]), hashes.toArray(new String[0]),
+                null, null, fileNames.toArray(new String[0]));
+    }
+
     private ModDetail getPackDetails(ModItem item) {
         JsonArray response = mApiHandler.get(String.format("project/%s/version", item.id), JsonArray.class);
         if (response == null) return null;
@@ -262,6 +349,15 @@ public class ModrinthApi implements ModpackApi{
 
     @Override
     public LoaderInstaller installModpack(ModDetail modDetail, int selectedVersion) throws IOException{
+        if (modDetail == null || !modDetail.isModpack ||
+                modDetail.versionNames == null || selectedVersion < 0 || selectedVersion >= modDetail.versionNames.length ||
+                modDetail.versionUrls == null || selectedVersion >= modDetail.versionUrls.length ||
+                modDetail.versionFileNames == null || selectedVersion >= modDetail.versionFileNames.length ||
+                modDetail.versionUrls[selectedVersion] == null || modDetail.versionUrls[selectedVersion].isEmpty() ||
+                modDetail.versionFileNames[selectedVersion] == null ||
+                !modDetail.versionFileNames[selectedVersion].toLowerCase(java.util.Locale.ROOT).endsWith(".mrpack")) {
+            throw new IOException("No valid Modrinth modpack version is selected. Please choose an available .mrpack version.");
+        }
         return ModpackInstaller.downloadModpack(modDetail, selectedVersion, this::installMrpack);
     }
 
