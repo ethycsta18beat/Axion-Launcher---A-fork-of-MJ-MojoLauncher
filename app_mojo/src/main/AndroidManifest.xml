@@ -43,7 +43,7 @@
         tools:ignore="UnusedAttribute">
         <activity
             android:name=".MissingStorageActivity"
-            android:exported="false" android:screenOrientation="landscape" />
+            android:exported="false" android:screenOrientation="portrait" />
 
         <meta-data
             android:name="android.max_aspect"
@@ -53,7 +53,7 @@
             android:name=".TestStorageActivity"
             android:exported="true"
             android:label="@string/app_short_name"
-            android:launchMode="singleTop" android:screenOrientation="landscape">
+            android:launchMode="singleTop" android:screenOrientation="portrait">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
@@ -63,13 +63,13 @@
         <activity
             android:name=".LauncherActivity"
             android:label="@string/app_short_name"
-            android:windowSoftInputMode="adjustResize" android:screenOrientation="landscape" />
+            android:windowSoftInputMode="adjustResize" android:screenOrientation="portrait" />
         <activity
             android:name=".ImportControlActivity"
             android:configChanges="keyboard|keyboardHidden"
             android:exported="true"
             android:launchMode="singleInstance"
-            android:windowSoftInputMode="stateVisible" android:screenOrientation="landscape">
+            android:windowSoftInputMode="stateVisible" android:screenOrientation="portrait">
             <intent-filter
                 android:label="@string/import_control_label"
                 android:scheme="content"
@@ -87,14 +87,14 @@
         <activity
             android:name=".FatalErrorActivity"
             android:configChanges="keyboardHidden|orientation|screenSize|keyboard|navigation"
-            android:theme="@style/Theme.AppCompat.DayNight.Dialog" android:screenOrientation="landscape" />
+            android:theme="@style/Theme.AppCompat.DayNight.Dialog" android:screenOrientation="portrait" />
         <activity android:name=".ShowErrorActivity"
             android:configChanges="keyboardHidden|orientation|screenSize|keyboard|navigation"
-            android:theme="@style/Theme.AppCompat.DayNight.Dialog" android:screenOrientation="landscape" />
+            android:theme="@style/Theme.AppCompat.DayNight.Dialog" android:screenOrientation="portrait" />
         <activity
             android:name=".ExitActivity"
             android:configChanges="keyboardHidden|orientation|screenSize|keyboard|navigation"
-            android:theme="@style/Theme.AppCompat.DayNight.Dialog" android:screenOrientation="landscape" />
+            android:theme="@style/Theme.AppCompat.DayNight.Dialog" android:screenOrientation="portrait" />
         <activity
             android:process=":gui_installer"
             android:name=".awt.AWTActivity"
@@ -104,7 +104,7 @@
             android:name=".CustomControlsActivity"
             android:configChanges="keyboardHidden|orientation|screenSize|keyboard|navigation"
             android:exported="false"
-            android:screenOrientation="landscape">
+            android:screenOrientation="portrait">
             <intent-filter>
                 <action android:name=".CustomControlsActivity" />
 
