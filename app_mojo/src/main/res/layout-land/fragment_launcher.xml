@@ -103,6 +103,14 @@
                 android:drawableStart="@drawable/ic_modrinth"
                 android:text="@string/main_browse_resource_packs"
                 app:layout_constraintTop_toBottomOf="@id/browse_mods_button" />
+
+            <com.kdt.mcgui.LauncherMenuButton
+                android:id="@+id/browse_shader_packs_button"
+                style="@style/LauncherMenuButton.Universal"
+                android:layout_width="match_parent"
+                android:drawableStart="@drawable/ic_modrinth"
+                android:text="@string/main_browse_shader_packs"
+                app:layout_constraintTop_toBottomOf="@id/browse_resource_packs_button" />
         </androidx.constraintlayout.widget.ConstraintLayout>
     </ScrollView>
 

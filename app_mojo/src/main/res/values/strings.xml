@@ -163,6 +163,16 @@
     <string name="main_install_jar_file">Execute a .jar</string>
     <string name="main_browse_mods">Add/Browse Mods</string>
     <string name="main_browse_resource_packs">Add/Browse Resource Packs</string>
+    <string name="main_browse_shader_packs">Add/Browse Shader Packs</string>
+    <string name="hint_search_shader_packs">Search for shader packs</string>
+    <string name="search_shader_pack_no_result">No shader packs found</string>
+    <string name="search_shader_pack_error">Failed to find shader packs</string>
+    <string name="shader_pack_no_versions">No downloadable versions are available for this shader pack.</string>
+    <string name="shader_pack_versions_error">Failed to load shader-pack versions. Please try again.</string>
+    <string name="shader_pack_download_downloading">Downloading shader pack</string>
+    <string name="shader_pack_download_failed">Failed to download shader pack</string>
+    <string name="shader_pack_download_success">Shader pack downloaded successfully</string>
+    <string name="shader_pack_download_action">Download shader pack</string>
     <string name="main_play">Play</string>
     <string name="axion_play_button">Cook my device</string>
     <string name="autoram_info_msg">Memory set to %d MB</string>

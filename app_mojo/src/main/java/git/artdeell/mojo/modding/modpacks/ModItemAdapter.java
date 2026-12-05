@@ -54,6 +54,7 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private ModItem[] mModItems;
     private final ModpackApi mModpackApi;
     private final boolean mResourcePackMode;
+    private final boolean mShaderPackMode;
 
     /* Cache for ever so slightly rounding the image for the corner not to stick out of the layout */
     private final float mCornerDimensionCache;
@@ -70,9 +71,15 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     }
 
     public ModItemAdapter(Resources resources, ModpackApi api, SearchResultCallback callback, boolean resourcePackMode) {
+        this(resources, api, callback, resourcePackMode, false);
+    }
+
+    public ModItemAdapter(Resources resources, ModpackApi api, SearchResultCallback callback,
+                          boolean resourcePackMode, boolean shaderPackMode) {
         mCornerDimensionCache = resources.getDimension(R.dimen._1sdp) / 250;
         mModpackApi = api;
         mResourcePackMode = resourcePackMode;
+        mShaderPackMode = shaderPackMode;
         mModItems = new ModItem[]{};
         mSearchResultCallback = callback;
     }
@@ -184,7 +191,8 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                     mExtendedErrorTextView = mExtendedLayout.findViewById(R.id.mod_extended_error_textview);
 
                     mExtendedButton.setText(mModItem != null && !mModItem.isModpack
-                            ? (mResourcePackMode ? R.string.resource_pack_download_action : R.string.mod_download_action)
+                            ? (mShaderPackMode ? R.string.shader_pack_download_action
+                            : (mResourcePackMode ? R.string.resource_pack_download_action : R.string.mod_download_action))
                             : R.string.generic_install);
                     mExtendedButton.setOnClickListener(v1 -> {
                         if(mModDetail == null) return;
@@ -305,8 +313,8 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 boolean hasVersions = detailedItem.versionNames != null && detailedItem.versionNames.length > 0;
                 setInstallEnabled(detailedItem.isModpack ||
                         (hasVersions && mModpackApi.isModVersionCompatible(detailedItem, 0)));
-                if (!hasVersions && mResourcePackMode) {
-                    mExtendedErrorTextView.setText(R.string.resource_pack_no_versions);
+                if (!hasVersions && (mResourcePackMode || mShaderPackMode)) {
+                    mExtendedErrorTextView.setText(mShaderPackMode ? R.string.shader_pack_no_versions : R.string.resource_pack_no_versions);
                     mExtendedErrorTextView.setVisibility(View.VISIBLE);
                 } else {
                     mExtendedErrorTextView.setVisibility(View.GONE);
@@ -316,7 +324,8 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             } else {
                 closeDetailedView();
                 setInstallEnabled(false);
-                if (mResourcePackMode) mExtendedErrorTextView.setText(R.string.resource_pack_versions_error);
+                if (mShaderPackMode) mExtendedErrorTextView.setText(R.string.shader_pack_versions_error);
+                else if (mResourcePackMode) mExtendedErrorTextView.setText(R.string.resource_pack_versions_error);
                 mExtendedErrorTextView.setVisibility(View.VISIBLE);
                 mExtendedSpinner.setAdapter(null);
                 mVersionAdapter.setObjects(null);

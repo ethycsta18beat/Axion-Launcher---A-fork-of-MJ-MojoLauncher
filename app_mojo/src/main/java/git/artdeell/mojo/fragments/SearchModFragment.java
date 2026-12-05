@@ -54,8 +54,10 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
     public static final String TAG = "SearchModFragment";
     public static final String ARG_BROWSE_MODS = "browse_mods";
     public static final String ARG_BROWSE_RESOURCE_PACKS = "browse_resource_packs";
+    public static final String ARG_BROWSE_SHADER_PACKS = "browse_shader_packs";
     private boolean mBrowseMods;
     private boolean mBrowseResourcePacks;
+    private boolean mBrowseShaderPacks;
     private View mOverlay;
     private float mOverlayTopCache; // Padding cache reduce resource lookup
 
@@ -126,16 +128,17 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
         super.onAttach(context);
         mBrowseMods = getArguments() != null && getArguments().getBoolean(ARG_BROWSE_MODS, false);
         mBrowseResourcePacks = getArguments() != null && getArguments().getBoolean(ARG_BROWSE_RESOURCE_PACKS, false);
-        mSearchFilters.isModpack = !mBrowseMods && !mBrowseResourcePacks;
-        modpackApi = (mBrowseMods || mBrowseResourcePacks)
-                ? new ModrinthApi(mBrowseResourcePacks)
+        mBrowseShaderPacks = getArguments() != null && getArguments().getBoolean(ARG_BROWSE_SHADER_PACKS, false);
+        mSearchFilters.isModpack = !mBrowseMods && !mBrowseResourcePacks && !mBrowseShaderPacks;
+        modpackApi = (mBrowseMods || mBrowseResourcePacks || mBrowseShaderPacks)
+                ? new ModrinthApi(mBrowseResourcePacks, mBrowseShaderPacks)
                 : new CommonApi(context.getString(R.string.curseforge_api_key));
     }
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         // You can only access resources after attaching to current context
-        mModItemAdapter = new ModItemAdapter(getResources(), modpackApi, this, mBrowseResourcePacks);
+        mModItemAdapter = new ModItemAdapter(getResources(), modpackApi, this, mBrowseResourcePacks, mBrowseShaderPacks);
         ProgressKeeper.addTaskCountListener(mModItemAdapter);
         mOverlayTopCache = getResources().getDimension(R.dimen.fragment_padding_medium);
 
@@ -147,6 +150,8 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
             if(selectedVersion != null) mSearchFilters.mcVersion = selectedVersion;
         } else if(mBrowseResourcePacks) {
             mSearchEditText.setHint(R.string.hint_search_resource_packs);
+        } else if(mBrowseShaderPacks) {
+            mSearchEditText.setHint(R.string.hint_search_shader_packs);
         }
         mSearchProgressBar = view.findViewById(R.id.search_mod_progressbar);
         mRecyclerview = view.findViewById(R.id.search_mod_list);
@@ -173,13 +178,13 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
                    mRecyclerview.getPaddingRight(),
                    mRecyclerview.getPaddingBottom());
         });
-        if (mBrowseResourcePacks) {
+        if (mBrowseResourcePacks || mBrowseShaderPacks) {
             mFilterButton.setVisibility(View.GONE);
         } else {
             mFilterButton.setOnClickListener(v -> displayFilterDialog());
         }
         mImportButton = view.findViewById(R.id.mineButton_import_local_modpack);
-        if(mBrowseMods || mBrowseResourcePacks) mImportButton.setVisibility(View.GONE);
+        if(mBrowseMods || mBrowseResourcePacks || mBrowseShaderPacks) mImportButton.setVisibility(View.GONE);
         mImportButton.setOnClickListener(v -> {
             mImportLauncher.launch("*/*");
         });
@@ -213,13 +218,15 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
         switch (error) {
             case ERROR_INTERNAL:
                 mStatusTextView.setTextColor(Color.RED);
-                mStatusTextView.setText(mBrowseResourcePacks ? R.string.search_resource_pack_error
-                        : (mBrowseMods ? R.string.search_mod_error : R.string.search_modpack_error));
+                mStatusTextView.setText(mBrowseShaderPacks ? R.string.search_shader_pack_error
+                        : (mBrowseResourcePacks ? R.string.search_resource_pack_error
+                        : (mBrowseMods ? R.string.search_mod_error : R.string.search_modpack_error)));
                 break;
             case ERROR_NO_RESULTS:
                 mStatusTextView.setTextColor(mDefaultTextColor);
-                mStatusTextView.setText(mBrowseResourcePacks ? R.string.search_resource_pack_no_result
-                        : (mBrowseMods ? R.string.search_mod_no_result : R.string.search_modpack_no_result));
+                mStatusTextView.setText(mBrowseShaderPacks ? R.string.search_shader_pack_no_result
+                        : (mBrowseResourcePacks ? R.string.search_resource_pack_no_result
+                        : (mBrowseMods ? R.string.search_mod_no_result : R.string.search_modpack_no_result)));
                 break;
         }
     }

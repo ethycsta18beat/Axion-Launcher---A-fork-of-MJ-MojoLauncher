@@ -45,11 +45,15 @@ import java.util.zip.ZipFile;
 public class ModrinthApi implements ModpackApi{
     private final ApiHandler mApiHandler;
     private final boolean mResourcePackMode;
+    private final boolean mShaderPackMode;
 
-    public ModrinthApi(){ this(false); }
+    public ModrinthApi(){ this(false, false); }
 
-    public ModrinthApi(boolean resourcePackMode){
+    public ModrinthApi(boolean resourcePackMode){ this(resourcePackMode, false); }
+
+    public ModrinthApi(boolean resourcePackMode, boolean shaderPackMode){
         mResourcePackMode = resourcePackMode;
+        mShaderPackMode = shaderPackMode;
         mApiHandler = new ApiHandler("https://api.modrinth.com/v2");
     }
 
@@ -71,7 +75,8 @@ public class ModrinthApi implements ModpackApi{
         HashMap<String, Object> params = new HashMap<>();
         StringBuilder facetString = new StringBuilder();
         facetString.append("[");
-        String projectType = mResourcePackMode ? "resourcepack" : (searchFilters.isModpack ? "modpack" : "mod");
+        String projectType = mShaderPackMode ? "shader"
+                : (mResourcePackMode ? "resourcepack" : (searchFilters.isModpack ? "modpack" : "mod"));
         facetString.append(String.format("[\"project_type:%s\"]", projectType));
         if(searchFilters.mcVersion != null && !searchFilters.mcVersion.isEmpty())
             facetString.append(String.format(",[\"versions:%s\"]", searchFilters.mcVersion));
@@ -105,7 +110,7 @@ public class ModrinthApi implements ModpackApi{
 
             items[i] = new ModItem(
                     Constants.SOURCE_MODRINTH,
-                    !mResourcePackMode && hit.get("project_type").getAsString().equals("modpack"),
+                    !mResourcePackMode && !mShaderPackMode && hit.get("project_type").getAsString().equals("modpack"),
                     hit.get("project_id").getAsString(),
                     hit.get("title").getAsString(),
                     description,
@@ -122,7 +127,7 @@ public class ModrinthApi implements ModpackApi{
 
     @Override
     public ModDetail getModDetails(ModItem item) {
-        if (mResourcePackMode) return getResourcePackDetails(item);
+        if (mResourcePackMode || mShaderPackMode) return getPackDetails(item);
 
         JsonArray response = mApiHandler.get(String.format("project/%s/version", item.id), JsonArray.class);
         if(response == null) return null;
@@ -192,7 +197,7 @@ public class ModrinthApi implements ModpackApi{
     }
 
 
-    private ModDetail getResourcePackDetails(ModItem item) {
+    private ModDetail getPackDetails(ModItem item) {
         JsonArray response = mApiHandler.get(String.format("project/%s/version", item.id), JsonArray.class);
         if (response == null) return null;
         ArrayList<String> names = new ArrayList<>();
@@ -221,7 +226,7 @@ public class ModrinthApi implements ModpackApi{
             String versionName = version.has("name") && !version.get("name").isJsonNull() ? version.get("name").getAsString() : "";
             String versionNumber = version.has("version_number") && !version.get("version_number").isJsonNull() ? version.get("version_number").getAsString() : "";
             if (versionName.isEmpty()) versionName = versionNumber;
-            if (versionName.isEmpty()) versionName = "Resource pack version";
+            if (versionName.isEmpty()) versionName = mShaderPackMode ? "Shader pack version" : "Resource pack version";
             StringBuilder displayName = new StringBuilder(versionName);
             if (!versionNumber.isEmpty() && !versionNumber.equals(versionName)) displayName.append(" (").append(versionNumber).append(")");
             if (version.has("date_published") && !version.get("date_published").isJsonNull()) {
@@ -297,7 +302,7 @@ public class ModrinthApi implements ModpackApi{
 
     @Override
     public boolean isModVersionCompatible(ModDetail detail, int selectedVersion) {
-        if (mResourcePackMode) return true;
+        if (mResourcePackMode || mShaderPackMode) return true;
         if (detail == null || detail.versionGameVersions == null || detail.versionLoaders == null ||
                 selectedVersion < 0 || selectedVersion >= detail.versionGameVersions.length ||
                 selectedVersion >= detail.versionLoaders.length) return false;
@@ -315,7 +320,10 @@ public class ModrinthApi implements ModpackApi{
         ProgressLayout.setProgress(ProgressLayout.INSTALL_MODPACK, 0, R.string.global_waiting);
         MojoApplication.sExecutorService.execute(() -> {
             try {
-                if (mResourcePackMode) {
+                if (mShaderPackMode) {
+                    installShaderPack(detail, selectedVersion);
+                    Tools.runOnUiThread(() -> Toast.makeText(context, R.string.shader_pack_download_success, Toast.LENGTH_SHORT).show());
+                } else if (mResourcePackMode) {
                     installResourcePack(detail, selectedVersion);
                     Tools.runOnUiThread(() -> Toast.makeText(context, R.string.resource_pack_download_success, Toast.LENGTH_SHORT).show());
                 } else {
@@ -323,7 +331,9 @@ public class ModrinthApi implements ModpackApi{
                     Tools.runOnUiThread(() -> Toast.makeText(context, R.string.mod_download_success, Toast.LENGTH_SHORT).show());
                 }
             } catch (IOException e) {
-                Tools.showErrorRemote(context, mResourcePackMode ? R.string.resource_pack_download_failed : R.string.mod_download_failed, e);
+                int errorMessage = mShaderPackMode ? R.string.shader_pack_download_failed
+                        : (mResourcePackMode ? R.string.resource_pack_download_failed : R.string.mod_download_failed);
+                Tools.showErrorRemote(context, errorMessage, e);
             } finally {
                 ProgressLayout.clearProgress(ProgressLayout.INSTALL_MODPACK);
             }
@@ -365,6 +375,52 @@ public class ModrinthApi implements ModpackApi{
                 while (destination.exists());
             }
             if (!temporaryFile.renameTo(destination)) throw new IOException("Unable to move the resource pack into the selected instance's resourcepacks folder.");
+        } finally {
+            if (temporaryFile.exists()) temporaryFile.delete();
+        }
+    }
+
+
+    private void installShaderPack(ModDetail detail, int selectedVersion) throws IOException {
+        if (detail == null || detail.versionFileNames == null || detail.versionUrls == null ||
+                selectedVersion < 0 || selectedVersion >= detail.versionFileNames.length ||
+                selectedVersion >= detail.versionUrls.length) {
+            throw new IOException("No downloadable shader-pack ZIP is available for this version.");
+        }
+        Instance instance = Instances.loadSelectedInstance();
+        if (instance == null) throw new IOException("No Minecraft instance is selected.");
+
+        String fileName = FileUtils.escapeFileName(detail.versionFileNames[selectedVersion]);
+        if (!fileName.toLowerCase(java.util.Locale.ROOT).endsWith(".zip")) {
+            throw new IOException("The selected Modrinth shader-pack file is not a ZIP archive.");
+        }
+
+        File shaderPacksDirectory = new File(instance.getGameDirectory(), "shaderpacks");
+        FileUtils.ensureDirectory(shaderPacksDirectory);
+        File temporaryFile = File.createTempFile("axion-shader-", ".download", shaderPacksDirectory);
+        try {
+            String sha1 = detail.versionHashes != null && selectedVersion < detail.versionHashes.length
+                    ? detail.versionHashes[selectedVersion] : null;
+            if (sha1 == null) {
+                DownloadUtils.downloadFileMonitored(detail.versionUrls[selectedVersion], temporaryFile, new byte[8192],
+                        new DownloaderProgressWrapper(R.string.shader_pack_download_downloading, ProgressLayout.INSTALL_MODPACK));
+            } else {
+                DownloadUtils.ensureSha1(temporaryFile, sha1, () ->
+                        DownloadUtils.downloadFileMonitored(detail.versionUrls[selectedVersion], temporaryFile, new byte[8192],
+                                new DownloaderProgressWrapper(R.string.shader_pack_download_downloading, ProgressLayout.INSTALL_MODPACK)));
+            }
+
+            File destination = new File(shaderPacksDirectory, fileName);
+            if (destination.exists()) {
+                String baseName = fileName.substring(0, fileName.length() - 4);
+                int suffix = 1;
+                do {
+                    destination = new File(shaderPacksDirectory, baseName + " (" + suffix++ + ").zip");
+                } while (destination.exists());
+            }
+            if (!temporaryFile.renameTo(destination)) {
+                throw new IOException("Unable to move the downloaded shader pack into the selected instance's shaderpacks folder.");
+            }
         } finally {
             if (temporaryFile.exists()) temporaryFile.delete();
         }
