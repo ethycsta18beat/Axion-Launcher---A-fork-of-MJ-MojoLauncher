@@ -382,6 +382,8 @@
     <string name="modpack_install_notification_success">Click here to finish modpack installation</string>
     <string name="modpack_install_notification_data_not_available">Failed to download mod loader information</string>
     <string name="modpack_install_modloader_download_failed">Failed to download the mod loader files</string>
+    <string name="modpack_no_versions">No downloadable Modrinth modpack versions are available.</string>
+    <string name="modpack_versions_error">Failed to load Modrinth modpack versions. Please try again.</string>
     <string name="modpack_install_download_failed">Failed to download modpack files</string>
     <string name="modpack_install_instance_button">Create modpack instance</string>
     <string name="modpack_install_toast_success">Modpack installation completed!</string>
