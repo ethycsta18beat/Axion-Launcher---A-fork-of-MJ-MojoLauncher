@@ -197,10 +197,15 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                     mExtendedButton.setOnClickListener(v1 -> {
                         if(mModDetail == null) return;
                         if(mModDetail.isModpack) {
+                            int selectedVersion = mExtendedSpinner.getSelectedItemPosition();
+                            if (!hasDownloadableModpackVersion(selectedVersion)) {
+                                setInstallEnabled(false);
+                                return;
+                            }
                             mModpackApi.handleModpackInstallation(
                                     mExtendedButton.getContext().getApplicationContext(),
                                     mModDetail,
-                                    mExtendedSpinner.getSelectedItemPosition());
+                                    selectedVersion);
                         } else {
                             mModpackApi.handleModInstallation(
                                     mExtendedButton.getContext().getApplicationContext(),
@@ -212,8 +217,13 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                         @Override
                         public void onItemSelected(AdapterView<?> parent, View selectedView, int position, long id) {
                             if(mModDetail != null) {
-                                setInstallEnabled(mModDetail.isModpack ||
-                                        mModpackApi.isModVersionCompatible(mModDetail, position));
+                                if (mModDetail.isModpack) {
+                                    setInstallEnabled(hasDownloadableModpackVersion(position));
+                                } else {
+                                    setInstallEnabled(mModDetail.versionNames != null && position >= 0 &&
+                                            position < mModDetail.versionNames.length &&
+                                            mModpackApi.isModVersionCompatible(mModDetail, position));
+                                }
                             }
                         }
                         @Override
@@ -311,25 +321,49 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         private void setStateDetailed(ModDetail detailedItem) {
             if(detailedItem != null) {
                 boolean hasVersions = detailedItem.versionNames != null && detailedItem.versionNames.length > 0;
-                setInstallEnabled(detailedItem.isModpack ||
-                        (hasVersions && mModpackApi.isModVersionCompatible(detailedItem, 0)));
-                if (!hasVersions && (mResourcePackMode || mShaderPackMode)) {
+                boolean hasDownloadableModpackVersion = detailedItem.isModpack && hasVersions &&
+                        hasDownloadableModpackVersion(0);
+                if (detailedItem.isModpack) {
+                    setInstallEnabled(hasDownloadableModpackVersion);
+                } else {
+                    setInstallEnabled(hasVersions && mModpackApi.isModVersionCompatible(detailedItem, 0));
+                }
+
+                if (detailedItem.isModpack && !hasDownloadableModpackVersion) {
+                    mExtendedErrorTextView.setText(R.string.modpack_no_versions);
+                    mExtendedErrorTextView.setVisibility(View.VISIBLE);
+                } else if (!hasVersions && (mResourcePackMode || mShaderPackMode)) {
                     mExtendedErrorTextView.setText(mShaderPackMode ? R.string.shader_pack_no_versions : R.string.resource_pack_no_versions);
                     mExtendedErrorTextView.setVisibility(View.VISIBLE);
                 } else {
                     mExtendedErrorTextView.setVisibility(View.GONE);
                 }
-                mVersionAdapter.setObjects(Arrays.asList(detailedItem.versionNames));
+
+                mVersionAdapter.setObjects(hasVersions ? Arrays.asList(detailedItem.versionNames) : Collections.emptyList());
                 mExtendedSpinner.setAdapter(mVersionAdapter);
             } else {
-                closeDetailedView();
                 setInstallEnabled(false);
-                if (mShaderPackMode) mExtendedErrorTextView.setText(R.string.shader_pack_versions_error);
-                else if (mResourcePackMode) mExtendedErrorTextView.setText(R.string.resource_pack_versions_error);
+                if (mModItem != null && mModItem.isModpack) {
+                    mExtendedErrorTextView.setText(R.string.modpack_versions_error);
+                } else if (mShaderPackMode) {
+                    mExtendedErrorTextView.setText(R.string.shader_pack_versions_error);
+                } else if (mResourcePackMode) {
+                    mExtendedErrorTextView.setText(R.string.resource_pack_versions_error);
+                }
                 mExtendedErrorTextView.setVisibility(View.VISIBLE);
                 mExtendedSpinner.setAdapter(null);
-                mVersionAdapter.setObjects(null);
+                mVersionAdapter.setObjects(Collections.emptyList());
             }
+        }
+
+        private boolean hasDownloadableModpackVersion(int position) {
+            return mModDetail != null && mModDetail.isModpack && position >= 0 &&
+                    mModDetail.versionNames != null && position < mModDetail.versionNames.length &&
+                    mModDetail.versionUrls != null && position < mModDetail.versionUrls.length &&
+                    mModDetail.versionUrls[position] != null && !mModDetail.versionUrls[position].isEmpty() &&
+                    mModDetail.versionFileNames != null && position < mModDetail.versionFileNames.length &&
+                    mModDetail.versionFileNames[position] != null &&
+                    mModDetail.versionFileNames[position].toLowerCase(java.util.Locale.ROOT).endsWith(".mrpack");
         }
 
         private void openDetailedView() {
