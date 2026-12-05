@@ -53,7 +53,7 @@ Want to experience Axion?
 Axion Launcher is made possible by the work of others in the open-source community.
 
 - ethycsta18beat — Axion Launcher developer.
-- Artdell — Special thanks.
+- Artdeell — Special thanks.
 - MojoLauncher contributors — Original launcher foundation.
 - PojavLauncher contributors — Underlying project contributions.
 
@@ -73,6 +73,8 @@ Axion Launcher is an independent community project. It is not affiliated with, e
 
 Minecraft is a trademark of Microsoft Corporation.
 
+Work with AI is done in this project
+
 ---
 
 <p align="center">
@@ -84,5 +86,5 @@ Minecraft is a trademark of Microsoft Corporation.
   <br><br>
   Made with passion by <strong>ethycsta18beat</strong>
   <br>
-  Special thanks to <strong>Artdell</strong>.
+  Special thanks to <strong>Artdeell</strong>.
 </p>
