@@ -175,6 +175,56 @@ android {
     }
 }
 
+
+// Krypton Wrapper (NG-GL4ES) native renderer. The prebuilts are pinned to an
+// upstream FCL commit so CI builds remain reproducible.
+def kryptonRendererUpstreamCommit = "c055a6d45c1779788239893d60b0bff8a4bbb059"
+def kryptonRendererDepsDir = file("$buildDir/renderer-deps")
+def kryptonRendererJniLibsDir = file("$buildDir/generated/kryptonRendererJniLibs")
+def kryptonRendererAar = new File(kryptonRendererDepsDir, "NG-GL4ES-release.aar")
+def spirvCrossAar = new File(kryptonRendererDepsDir, "spirv-cross-natives.aar")
+
+def downloadKryptonRendererAar = tasks.register("downloadKryptonRendererAar", Download) {
+    src "https://raw.githubusercontent.com/FCL-Team/FoldCraftLauncher/${kryptonRendererUpstreamCommit}/FCL/libs/NG-GL4ES-release.aar"
+    dest kryptonRendererAar
+    overwrite false
+}
+
+def downloadSpirvCrossAar = tasks.register("downloadSpirvCrossAar", Download) {
+    src "https://raw.githubusercontent.com/FCL-Team/FoldCraftLauncher/${kryptonRendererUpstreamCommit}/FCL/libs/spirv-cross-natives.aar"
+    dest spirvCrossAar
+    overwrite false
+}
+
+def extractKryptonRendererLibraries = tasks.register("extractKryptonRendererLibraries", Copy) {
+    from({ zipTree(kryptonRendererAar) }) {
+        include "jni/**"
+        eachFile { details -> details.path = details.path.substring(4) }
+        includeEmptyDirs = false
+    }
+    from({ zipTree(spirvCrossAar) }) {
+        include "jni/**"
+        eachFile { details -> details.path = details.path.substring(4) }
+        includeEmptyDirs = false
+    }
+    into kryptonRendererJniLibsDir
+    dependsOn downloadKryptonRendererAar, downloadSpirvCrossAar
+    doLast {
+        ["arm64-v8a", "armeabi-v7a", "x86", "x86_64"].each { abi ->
+            ["libng_gl4es.so", "libspirv-cross-c-shared.so"].each { library ->
+                if (!new File(kryptonRendererJniLibsDir, "${abi}/${library}").isFile()) {
+                    throw new GradleException("Krypton Wrapper is missing ${library} for ${abi}")
+                }
+            }
+        }
+    }
+}
+
+android.sourceSets.main.jniLibs.srcDir kryptonRendererJniLibsDir
+tasks.named("preBuild").configure {
+    dependsOn extractKryptonRendererLibraries
+}
+
 class AssetTaskRegistrar {
     private Project project
     private Task mergeAssetsTask
