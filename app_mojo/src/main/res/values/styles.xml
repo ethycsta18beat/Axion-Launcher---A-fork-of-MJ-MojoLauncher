@@ -22,7 +22,6 @@
         <item name="switchStyle">@style/MojoLauncher.Switch</item>
         <item name="buttonStyle">@style/MojoLauncher.Button</item>
         <item name="android:buttonStyle">@style/MojoLauncher.Button</item>
-        <item name="buttonStyleToggle">@style/MojoLauncher.Button.Toggle</item>
         <item name="android:buttonStyleToggle">@style/MojoLauncher.Button.Toggle</item>
         <item name="imageButtonStyle">@style/MojoLauncher.ImageButton</item>
         <item name="android:imageButtonStyle">@style/MojoLauncher.ImageButton</item>
