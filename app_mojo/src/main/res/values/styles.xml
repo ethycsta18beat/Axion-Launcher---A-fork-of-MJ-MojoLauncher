@@ -21,7 +21,12 @@
         <item name="android:switchStyle">@style/MojoLauncher.Switch</item>
         <item name="switchStyle">@style/MojoLauncher.Switch</item>
         <item name="buttonStyle">@style/MojoLauncher.Button</item>
+        <item name="android:buttonStyle">@style/MojoLauncher.Button</item>
+        <item name="buttonStyleToggle">@style/MojoLauncher.Button.Toggle</item>
         <item name="android:buttonStyleToggle">@style/MojoLauncher.Button.Toggle</item>
+        <item name="imageButtonStyle">@style/MojoLauncher.ImageButton</item>
+        <item name="android:imageButtonStyle">@style/MojoLauncher.ImageButton</item>
+        <item name="buttonBarButtonStyle">@style/MojoLauncher.Button</item>
     </style>
 
     <style name="MojoLauncher.AppTheme" parent="MojoLauncher"/>
@@ -44,6 +49,19 @@
 
     <style name="MojoLauncher.Button" parent="Widget.AppCompat.Button">
         <item name="android:background">@drawable/axion_button_flat</item>
+        <item name="backgroundTint">@null</item>
+        <item name="android:backgroundTint">@null</item>
+        <item name="android:textColor">@color/primary_text</item>
+        <item name="android:soundEffectsEnabled">false</item>
+        <item name="android:elevation">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="MojoLauncher.ImageButton" parent="Widget.AppCompat.ImageButton">
+        <item name="android:background">@drawable/axion_button_flat</item>
+        <item name="backgroundTint">@null</item>
+        <item name="android:backgroundTint">@null</item>
+        <item name="android:soundEffectsEnabled">false</item>
         <item name="android:elevation">0dp</item>
         <item name="android:stateListAnimator">@null</item>
     </style>
@@ -58,7 +76,7 @@
         <item name="android:background">@color/divider</item>
     </style>
 
-    <style name="LauncherMenuButton" parent="Widget.AppCompat.Button">
+    <style name="LauncherMenuButton" parent="MojoLauncher.Button">
         <item name="android:background">@drawable/axion_button_flat</item>
         <item name="android:elevation">0dp</item>
         <item name="android:stateListAnimator">@null</item>

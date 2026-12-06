@@ -44,6 +44,7 @@ public abstract class LifecycleAwareAlertDialog implements LifecycleEventObserve
         dialogCreator.createDialog(this, builder);
         mLifecycle.addObserver(this);
         mDialog = builder.show();
+        git.artdeell.mojo.AxionButtonFeedback.install(mDialog);
     }
 
     /**

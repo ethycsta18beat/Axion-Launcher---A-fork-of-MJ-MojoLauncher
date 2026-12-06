@@ -9,6 +9,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.DialogFragment;
 
 import git.artdeell.mojo.R;
+import git.artdeell.mojo.AxionButtonFeedback;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.instances.Instances;
@@ -39,5 +40,11 @@ public class DeleteConfirmDialogFragment extends DialogFragment {
                 .setNegativeButton(R.string.global_no, null)
                 .create();
     }
+    @Override
+    public void onStart() {
+        super.onStart();
+        AxionButtonFeedback.install(getDialog());
+    }
+
     public static String TAG = "delete_dialog_confirm";
 }
