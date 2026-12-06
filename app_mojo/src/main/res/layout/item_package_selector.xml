@@ -51,7 +51,7 @@
         android:id="@+id/selector_view_removebtn"
         android:layout_width="@dimen/_35sdp"
         android:layout_height="0dp"
-        android:background="@drawable/axion_button_flat"
+        android:background="?attr/selectableItemBackground"
         android:paddingVertical="@dimen/padding_heavy"
         android:scaleType="fitCenter"
 
@@ -70,7 +70,7 @@
         android:layout_width="wrap_content"
         android:layout_height="0dp"
 
-        android:background="@drawable/axion_button_flat"
+        android:background="?attr/selectableItemBackground"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"

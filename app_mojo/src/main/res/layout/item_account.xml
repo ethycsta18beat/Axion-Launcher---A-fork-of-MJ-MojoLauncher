@@ -30,7 +30,7 @@
         android:id="@+id/delete_account_button"
         android:layout_width="@dimen/_52sdp"
         android:layout_height="match_parent"
-        android:background="@drawable/axion_button_flat"
+        android:background="?attr/selectableItemBackground"
         android:src="@drawable/ic_px_trash"
 
         android:padding="@dimen/padding_moderate"

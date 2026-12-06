@@ -110,9 +110,6 @@ public final class AxionButtonFeedback {
     private static void hookButtons(View view) {
         if ((view instanceof Button || view instanceof ImageButton || view instanceof ToggleButton)
                 && !Boolean.TRUE.equals(view.getTag(R.id.axion_feedback_button))) {
-            // Keep every standard, image, toggle, and custom Button on the same Axion skin.
-            // This also replaces per-layout backgrounds that would otherwise bypass the theme.
-            view.setBackgroundResource(R.drawable.axion_button_flat);
             view.setSoundEffectsEnabled(false);
             view.setOnTouchListener(new ButtonTouchListener());
             view.setTag(R.id.axion_feedback_button, Boolean.TRUE);
