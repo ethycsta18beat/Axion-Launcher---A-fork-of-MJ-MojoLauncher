@@ -50,7 +50,7 @@
             android:id="@+id/search_mod_filter"
             android:layout_width="wrap_content"
             android:layout_height="0dp"
-            android:background="?android:attr/selectableItemBackground"
+            android:background="@drawable/axion_button_flat"
             android:minWidth="@dimen/_38sdp"
             android:src="@drawable/ic_filter"
 
