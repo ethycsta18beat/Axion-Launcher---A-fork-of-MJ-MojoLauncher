@@ -36,7 +36,9 @@ import git.artdeell.mojo.utils.ZipUtils;
 import java.io.File;
 import java.io.IOException;
 import java.net.URL;
-import java.util.ArrayList;
+import java.util.ArrayList;import java.util.Collections;import java.util.Comparator;
+
+
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Arrays;
@@ -56,6 +58,37 @@ public class ModrinthApi implements ModpackApi{
         mShaderPackMode = shaderPackMode;
         mApiHandler = new ApiHandler("https://api.modrinth.com/v2");
     }
+
+    /**
+     * Modrinth version endpoints may not arrive in newest-first order.
+     * Keep each release and its metadata together while sorting by publication date.
+     */
+    private static ArrayList<JsonObject> sortVersionsNewestFirst(JsonArray response) {
+        ArrayList<JsonObject> versions = new ArrayList<>(response.size());
+        for (int i = 0; i < response.size(); i++) {
+            versions.add(response.get(i).getAsJsonObject());
+        }
+        Collections.sort(versions, new Comparator<JsonObject>() {
+            @Override
+            public int compare(JsonObject left, JsonObject right) {
+                String leftDate = getPublishedDate(left);
+                String rightDate = getPublishedDate(right);
+                if (leftDate.isEmpty()) return rightDate.isEmpty() ? 0 : 1;
+                if (rightDate.isEmpty()) return -1;
+                // Modrinth publishes ISO-8601 UTC timestamps, which sort chronologically as strings.
+                return rightDate.compareTo(leftDate);
+            }
+        });
+        return versions;
+    }
+
+    private static String getPublishedDate(JsonObject version) {
+        if (version == null || !version.has("date_published") || version.get("date_published").isJsonNull()) {
+            return "";
+        }
+        return version.get("date_published").getAsString();
+    }
+
 
     @Override
     public SearchResult searchMod(SearchFilters searchFilters, SearchResult previousPageResult) {
@@ -140,8 +173,9 @@ public class ModrinthApi implements ModpackApi{
         ArrayList<String> loaderLists = new ArrayList<>();
         ArrayList<String> fileNames = new ArrayList<>();
 
-        for (int i = 0; i < response.size(); ++i) {
-            JsonObject version = response.get(i).getAsJsonObject();
+        ArrayList<JsonObject> orderedVersions = sortVersionsNewestFirst(response);
+        for (int i = 0; i < orderedVersions.size(); i++) {
+            JsonObject version = orderedVersions.get(i);
             JsonArray gameVersions = version.getAsJsonArray("game_versions");
             JsonArray loaders = version.getAsJsonArray("loaders");
             JsonArray files = version.getAsJsonArray("files");
@@ -211,8 +245,9 @@ public class ModrinthApi implements ModpackApi{
         ArrayList<String> hashes = new ArrayList<>();
         ArrayList<String> fileNames = new ArrayList<>();
 
-        for (int i = 0; i < response.size(); i++) {
-            JsonObject version = response.get(i).getAsJsonObject();
+        ArrayList<JsonObject> orderedVersions = sortVersionsNewestFirst(response);
+        for (int i = 0; i < orderedVersions.size(); i++) {
+            JsonObject version = orderedVersions.get(i);
             JsonArray files = version.getAsJsonArray("files");
             if (files == null || files.size() == 0) continue;
 
@@ -292,8 +327,9 @@ public class ModrinthApi implements ModpackApi{
         ArrayList<String> hashes = new ArrayList<>();
         ArrayList<String> fileNames = new ArrayList<>();
 
-        for (int i = 0; i < response.size(); i++) {
-            JsonObject version = response.get(i).getAsJsonObject();
+        ArrayList<JsonObject> orderedVersions = sortVersionsNewestFirst(response);
+        for (int i = 0; i < orderedVersions.size(); i++) {
+            JsonObject version = orderedVersions.get(i);
             JsonArray files = version.getAsJsonArray("files");
             if (files == null || files.size() == 0) continue;
             JsonObject selectedFile = null;

@@ -33,7 +33,9 @@ import java.io.File;
 import java.io.IOException;
 import java.net.URL;
 import java.net.URLDecoder;
-import java.util.ArrayList;
+import java.util.ArrayList;import java.util.Collections;import java.util.Comparator;
+
+
 import java.util.HashMap;
 import java.util.regex.Pattern;
 import java.util.zip.ZipFile;
@@ -112,6 +114,21 @@ public class CurseforgeApi implements ModpackApi{
             index = getPaginatedDetails(allModDetails, index, item.id);
         }
         if(index == CURSEFORGE_PAGINATION_ERROR) return null;
+
+        // Sort the complete paginated file list before creating the parallel version metadata arrays.
+        Collections.sort(allModDetails, new Comparator<JsonObject>() {
+            @Override
+            public int compare(JsonObject left, JsonObject right) {
+                String leftDate = left.has("fileDate") && !left.get("fileDate").isJsonNull()
+                        ? left.get("fileDate").getAsString() : "";
+                String rightDate = right.has("fileDate") && !right.get("fileDate").isJsonNull()
+                        ? right.get("fileDate").getAsString() : "";
+                if (leftDate.isEmpty()) return rightDate.isEmpty() ? 0 : 1;
+                if (rightDate.isEmpty()) return -1;
+                return rightDate.compareTo(leftDate);
+            }
+        });
+
         int length = allModDetails.size();
         String[] versionNames = new String[length];
         String[] mcVersionNames = new String[length];
