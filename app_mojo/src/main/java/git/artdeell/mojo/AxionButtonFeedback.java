@@ -1,28 +1,36 @@
 package git.artdeell.mojo;
 
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.Application;
 import android.app.Dialog;
+import android.content.Context;
 import android.media.AudioAttributes;
 import android.media.SoundPool;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Process;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.Window;
-import android.widget.Button;
-import android.widget.ImageButton;
-import android.widget.ToggleButton;
+
+import java.util.List;
 
 /**
- * Applies the launcher-wide button click sound without replacing click listeners.
- * The touch listener observes events and returns false so normal button behavior stays intact.
+ * Adds Axion's Minecraft-style click sound to clickable launcher controls.
+ *
+ * This deliberately runs only in the launcher process. GameActivity runs in
+ * the separate :game process, so Minecraft's own controls never receive this
+ * feedback hook.
  */
 public final class AxionButtonFeedback {
     private static SoundPool soundPool;
-    private static int clickSoundId;
+    private static volatile int clickSoundId;
     private static volatile boolean soundLoaded;
+    private static Application app;
+    private static boolean launcherProcess;
 
     private AxionButtonFeedback() {
     }
@@ -32,13 +40,19 @@ public final class AxionButtonFeedback {
             return;
         }
 
+        app = application;
+        launcherProcess = isLauncherProcess(application);
+        if (!launcherProcess) {
+            return;
+        }
+
         AudioAttributes attributes = new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build();
 
         soundPool = new SoundPool.Builder()
-                .setMaxStreams(1)
+                .setMaxStreams(3)
                 .setAudioAttributes(attributes)
                 .build();
 
@@ -60,7 +74,7 @@ public final class AxionButtonFeedback {
 
             @Override
             public void onActivityResumed(Activity activity) {
-                if (activity.getWindow() != null) {
+                if (activity.getWindow() != null && !isGameActivity(activity)) {
                     install(activity.getWindow().getDecorView());
                 }
             }
@@ -83,8 +97,44 @@ public final class AxionButtonFeedback {
         });
     }
 
+    private static boolean isLauncherProcess(Application application) {
+        String processName = getCurrentProcessName(application);
+        return processName != null
+                && (processName.equals(application.getPackageName() + ":launcher")
+                || processName.equals(application.getPackageName()));
+    }
+
+    private static String getCurrentProcessName(Application application) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            return Application.getProcessName();
+        }
+
+        ActivityManager manager = (ActivityManager) application.getSystemService(Context.ACTIVITY_SERVICE);
+        if (manager == null) {
+            return null;
+        }
+        List<ActivityManager.RunningAppProcessInfo> processes = manager.getRunningAppProcesses();
+        if (processes == null) {
+            return null;
+        }
+        int pid = Process.myPid();
+        for (ActivityManager.RunningAppProcessInfo process : processes) {
+            if (process.pid == pid) {
+                return process.processName;
+            }
+        }
+        return null;
+    }
+
+    private static boolean isGameActivity(Activity activity) {
+        return activity.getClass().getName().equals("git.artdeell.mojo.game.GameActivity");
+    }
+
+    /**
+     * Also available for dialogs that explicitly register their window.
+     */
     public static void install(Dialog dialog) {
-        if (dialog == null) {
+        if (!launcherProcess || dialog == null) {
             return;
         }
         Window window = dialog.getWindow();
@@ -94,21 +144,24 @@ public final class AxionButtonFeedback {
     }
 
     private static void install(View root) {
-        if (root == null || Boolean.TRUE.equals(root.getTag(R.id.axion_feedback_root))) {
+        if (!launcherProcess || root == null
+                || Boolean.TRUE.equals(root.getTag(R.id.axion_feedback_root))) {
             return;
         }
 
         root.setTag(R.id.axion_feedback_root, Boolean.TRUE);
-        hookButtons(root);
+        hookClickableViews(root);
 
         ViewTreeObserver observer = root.getViewTreeObserver();
         if (observer.isAlive()) {
-            observer.addOnGlobalLayoutListener(() -> hookButtons(root));
+            observer.addOnGlobalLayoutListener(() -> hookClickableViews(root));
         }
     }
 
-    private static void hookButtons(View view) {
-        if ((view instanceof Button || view instanceof ImageButton || view instanceof ToggleButton)
+    private static void hookClickableViews(View view) {
+        // Covers standard buttons, image buttons, toggles, and custom clickable
+        // launcher controls without replacing their existing click listeners.
+        if (view.isClickable()
                 && !Boolean.TRUE.equals(view.getTag(R.id.axion_feedback_button))) {
             view.setSoundEffectsEnabled(false);
             view.setOnTouchListener(new ButtonTouchListener());
@@ -118,15 +171,42 @@ public final class AxionButtonFeedback {
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
-                hookButtons(group.getChildAt(i));
+                hookClickableViews(group.getChildAt(i));
             }
         }
+    }
+
+    private static boolean isGameRunningInForeground() {
+        Application application = app;
+        if (application == null) {
+            return false;
+        }
+
+        ActivityManager manager = (ActivityManager) application.getSystemService(Context.ACTIVITY_SERVICE);
+        if (manager == null) {
+            return false;
+        }
+
+        List<ActivityManager.RunningAppProcessInfo> processes = manager.getRunningAppProcesses();
+        if (processes == null) {
+            return false;
+        }
+
+        String gameProcessName = application.getPackageName() + ":game";
+        for (ActivityManager.RunningAppProcessInfo process : processes) {
+            if (gameProcessName.equals(process.processName)
+                    && process.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void playClick() {
         SoundPool pool = soundPool;
         int soundId = clickSoundId;
-        if (pool != null && soundLoaded && soundId != 0) {
+        if (launcherProcess && !isGameRunningInForeground()
+                && pool != null && soundLoaded && soundId != 0) {
             pool.play(soundId, 1.0f, 1.0f, 1, 0, 1.0f);
         }
     }
@@ -154,6 +234,7 @@ public final class AxionButtonFeedback {
                 default:
                     break;
             }
+            // Let Android deliver the original click normally.
             return false;
         }
     }
