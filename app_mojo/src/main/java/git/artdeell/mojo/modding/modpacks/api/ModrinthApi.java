@@ -89,6 +89,74 @@ public class ModrinthApi implements ModpackApi{
         return version.get("date_published").getAsString();
     }
 
+    /**
+     * Shader-pack releases are ordered by the newest Minecraft version they support,
+     * not merely by their upload timestamp.
+     */
+    private static ArrayList<JsonObject> sortShaderVersionsByMinecraft(JsonArray response) {
+        ArrayList<JsonObject> versions = new ArrayList<>();
+        for (int i = 0; i < response.size(); i++) {
+            versions.add(response.get(i).getAsJsonObject());
+        }
+        Collections.sort(versions, new Comparator<JsonObject>() {
+            @Override
+            public int compare(JsonObject left, JsonObject right) {
+                String leftGameVersion = getLatestGameVersion(left);
+                String rightGameVersion = getLatestGameVersion(right);
+                int gameVersionOrder = compareMinecraftVersions(rightGameVersion, leftGameVersion);
+                if (gameVersionOrder != 0) return gameVersionOrder;
+                return getPublishedDate(right).compareTo(getPublishedDate(left));
+            }
+        });
+        return versions;
+    }
+
+    private static String getLatestGameVersion(JsonObject version) {
+        JsonArray gameVersions = version == null ? null : version.getAsJsonArray("game_versions");
+        if (gameVersions == null || gameVersions.size() == 0) return "";
+        String latest = "";
+        for (int i = 0; i < gameVersions.size(); i++) {
+            String candidate = gameVersions.get(i).getAsString();
+            if (latest.isEmpty() || compareMinecraftVersions(candidate, latest) > 0) latest = candidate;
+        }
+        return latest;
+    }
+
+    private static int compareMinecraftVersions(String left, String right) {
+        if (left == null || left.isEmpty()) return right == null || right.isEmpty() ? 0 : -1;
+        if (right == null || right.isEmpty()) return 1;
+        String[] leftParts = left.split("[^0-9]+");
+        String[] rightParts = right.split("[^0-9]+");
+        int count = Math.max(leftParts.length, rightParts.length);
+        for (int i = 0; i < count; i++) {
+            long leftPart = i < leftParts.length && !leftParts[i].isEmpty() ? parseVersionPart(leftParts[i]) : 0;
+            long rightPart = i < rightParts.length && !rightParts[i].isEmpty() ? parseVersionPart(rightParts[i]) : 0;
+            if (leftPart != rightPart) return Long.compare(leftPart, rightPart);
+        }
+        return left.compareToIgnoreCase(right);
+    }
+
+    private static long parseVersionPart(String value) {
+        try {
+            return Long.parseLong(value);
+        } catch (NumberFormatException ignored) {
+            return 0;
+        }
+    }
+
+    private static String titleCaseLoader(String loader) {
+        if (loader == null || loader.isEmpty()) return "";
+        String normalized = loader.toLowerCase(java.util.Locale.ROOT);
+        if (normalized.equals("iris")) return "Iris";
+        if (normalized.equals("optifine")) return "OptiFine";
+        if (normalized.equals("fabric")) return "Fabric";
+        if (normalized.equals("quilt")) return "Quilt";
+        if (normalized.equals("forge")) return "Forge";
+        if (normalized.equals("neoforge")) return "NeoForge";
+        if (normalized.equals("canvas")) return "Canvas";
+        return Character.toUpperCase(normalized.charAt(0)) + normalized.substring(1);
+    }
+
 
     @Override
     public SearchResult searchMod(SearchFilters searchFilters, SearchResult previousPageResult) {
@@ -327,7 +395,8 @@ public class ModrinthApi implements ModpackApi{
         ArrayList<String> hashes = new ArrayList<>();
         ArrayList<String> fileNames = new ArrayList<>();
 
-        ArrayList<JsonObject> orderedVersions = sortVersionsNewestFirst(response);
+        ArrayList<JsonObject> orderedVersions = mShaderPackMode
+                ? sortShaderVersionsByMinecraft(response) : sortVersionsNewestFirst(response);
         for (int i = 0; i < orderedVersions.size(); i++) {
             JsonObject version = orderedVersions.get(i);
             JsonArray files = version.getAsJsonArray("files");
@@ -345,40 +414,88 @@ public class ModrinthApi implements ModpackApi{
                 }
             }
             if (selectedFile == null || !selectedFile.has("url") || selectedFile.get("url").isJsonNull()) continue;
+            String downloadUrl = selectedFile.get("url").getAsString();
+            String fileName = selectedFile.has("filename") && !selectedFile.get("filename").isJsonNull()
+                    ? selectedFile.get("filename").getAsString() : "";
+            if (downloadUrl.isEmpty() || fileName.isEmpty()) continue;
 
-            String versionName = version.has("name") && !version.get("name").isJsonNull() ? version.get("name").getAsString() : "";
-            String versionNumber = version.has("version_number") && !version.get("version_number").isJsonNull() ? version.get("version_number").getAsString() : "";
+            String versionName = version.has("name") && !version.get("name").isJsonNull()
+                    ? version.get("name").getAsString() : "";
+            String versionNumber = version.has("version_number") && !version.get("version_number").isJsonNull()
+                    ? version.get("version_number").getAsString() : "";
             if (versionName.isEmpty()) versionName = versionNumber;
             if (versionName.isEmpty()) versionName = mShaderPackMode ? "Shader pack version" : "Resource pack version";
             StringBuilder displayName = new StringBuilder(versionName);
-            if (!versionNumber.isEmpty() && !versionNumber.equals(versionName)) displayName.append(" (").append(versionNumber).append(")");
-            if (version.has("date_published") && !version.get("date_published").isJsonNull()) {
-                String published = version.get("date_published").getAsString();
-                if (published.length() >= 10) published = published.substring(0, 10);
-                displayName.append(" · ").append(published);
+            if (!versionNumber.isEmpty() && !versionNumber.equals(versionName)) {
+                displayName.append(" (").append(versionNumber).append(")");
             }
-            if (version.has("version_type") && !version.get("version_type").isJsonNull()) {
-                String type = version.get("version_type").getAsString();
-                if (!type.isEmpty()) displayName.append(" · ").append(type);
-            }
-            JsonArray gameVersions = version.getAsJsonArray("game_versions");
-            if (gameVersions != null && gameVersions.size() > 0) {
-                displayName.append(" · MC ");
-                int visibleVersions = Math.min(3, gameVersions.size());
-                for (int gameIndex = 0; gameIndex < visibleVersions; gameIndex++) {
-                    if (gameIndex > 0) displayName.append(", ");
-                    displayName.append(gameVersions.get(gameIndex).getAsString());
+
+            if (mShaderPackMode) {
+                ArrayList<String> gameVersionNames = new ArrayList<>();
+                JsonArray gameVersions = version.getAsJsonArray("game_versions");
+                if (gameVersions != null) {
+                    for (int gameIndex = 0; gameIndex < gameVersions.size(); gameIndex++) {
+                        gameVersionNames.add(gameVersions.get(gameIndex).getAsString());
+                    }
                 }
-                if (gameVersions.size() > visibleVersions) displayName.append(" +").append(gameVersions.size() - visibleVersions);
+                Collections.sort(gameVersionNames, new Comparator<String>() {
+                    @Override
+                    public int compare(String left, String right) {
+                        return compareMinecraftVersions(right, left);
+                    }
+                });
+                if (!gameVersionNames.isEmpty()) {
+                    displayName.append(" · ").append(android.text.TextUtils.join(", ", gameVersionNames));
+                }
+
+                JsonArray loaders = version.getAsJsonArray("loaders");
+                ArrayList<String> loaderNames = new ArrayList<>();
+                if (loaders != null) {
+                    for (int loaderIndex = 0; loaderIndex < loaders.size(); loaderIndex++) {
+                        String loaderName = titleCaseLoader(loaders.get(loaderIndex).getAsString());
+                        if (!loaderName.isEmpty() && !loaderNames.contains(loaderName)) loaderNames.add(loaderName);
+                    }
+                }
+                if (!loaderNames.isEmpty()) {
+                    displayName.append(" · ").append(android.text.TextUtils.join(", ", loaderNames));
+                }
+
+                if (version.has("version_type") && !version.get("version_type").isJsonNull()) {
+                    String type = version.get("version_type").getAsString();
+                    if (!type.isEmpty()) displayName.append(" · ").append(type.toUpperCase(java.util.Locale.ROOT));
+                }
+            } else {
+                if (version.has("date_published") && !version.get("date_published").isJsonNull()) {
+                    String published = version.get("date_published").getAsString();
+                    if (published.length() >= 10) published = published.substring(0, 10);
+                    if (!published.isEmpty()) displayName.append(" · ").append(published);
+                }
+                if (version.has("version_type") && !version.get("version_type").isJsonNull()) {
+                    String type = version.get("version_type").getAsString();
+                    if (!type.isEmpty()) displayName.append(" · ").append(type);
+                }
+                JsonArray gameVersions = version.getAsJsonArray("game_versions");
+                if (gameVersions != null && gameVersions.size() > 0) {
+                    displayName.append(" · MC ");
+                    int visibleVersions = Math.min(3, gameVersions.size());
+                    for (int gameIndex = 0; gameIndex < visibleVersions; gameIndex++) {
+                        if (gameIndex > 0) displayName.append(", ");
+                        displayName.append(gameVersions.get(gameIndex).getAsString());
+                    }
+                    if (gameVersions.size() > visibleVersions) displayName.append(" +").append(gameVersions.size() - visibleVersions);
+                }
             }
+
             names.add(displayName.toString());
-            urls.add(selectedFile.get("url").getAsString());
-            fileNames.add(selectedFile.get("filename").getAsString());
+            urls.add(downloadUrl);
+            fileNames.add(fileName);
             JsonObject hashesMap = selectedFile.has("hashes") && selectedFile.get("hashes").isJsonObject()
                     ? selectedFile.getAsJsonObject("hashes") : null;
             hashes.add(hashesMap != null && hashesMap.has("sha1") && !hashesMap.get("sha1").isJsonNull()
                     ? hashesMap.get("sha1").getAsString() : null);
         }
+        // Shader metadata is already composed above in the requested order, so avoid
+        // ModDetail's generic MC/loader suffixes being appended a second time.
         return new ModDetail(item, names.toArray(new String[0]), new String[names.size()],
                 urls.toArray(new String[0]), hashes.toArray(new String[0]), null, null, fileNames.toArray(new String[0]));
     }
