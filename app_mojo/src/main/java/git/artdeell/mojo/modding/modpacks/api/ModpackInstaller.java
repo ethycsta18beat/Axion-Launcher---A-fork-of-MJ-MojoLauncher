@@ -63,8 +63,18 @@ public class ModpackInstaller {
     }
 
     public static LoaderInstaller downloadModpack(ModDetail modDetail, int selectedVersion, InstallFunction installFunction) throws IOException {
+        // Modrinth can return a project with no downloadable .mrpack releases.
+        // The version picker then has no valid selection (-1); fail cleanly instead of indexing an empty array.
+        if (modDetail == null || modDetail.versionNames == null || modDetail.versionUrls == null ||
+                selectedVersion < 0 || selectedVersion >= modDetail.versionNames.length ||
+                selectedVersion >= modDetail.versionUrls.length ||
+                modDetail.versionUrls[selectedVersion] == null || modDetail.versionUrls[selectedVersion].isEmpty()) {
+            throw new IOException("No valid modpack version is selected. Please choose an available version before installing.");
+        }
+
         String versionUrl = modDetail.versionUrls[selectedVersion];
-        String versionHash = modDetail.versionHashes[selectedVersion];
+        String versionHash = modDetail.versionHashes != null && selectedVersion < modDetail.versionHashes.length
+                ? modDetail.versionHashes[selectedVersion] : null;
         String modpackName = FileUtils.escapeFileName(modDetail.title.toLowerCase(Locale.ROOT) + " " + modDetail.versionNames[selectedVersion]);
         String name = modDetail.title;
         String icon = modDetail.getIconCacheTag();
