@@ -31,7 +31,7 @@ public final class AxionEditionManager {
     // Accept 26.1–26.4, optionally followed by a loader/build suffix.
     // Reject 1.26.2 and 26.5.
     private static final Pattern VERSION_PATTERN =
-            Pattern.compile("^(?:[A-Za-z][A-Za-z0-9_-]*[-_])?26\\.([1-4])(?:[-+][A-Za-z0-9._-]*)?$");
+            Pattern.compile("(?:^|[-_])26\\.([1-4])(?:$|[-+])");
 
     private AxionEditionManager() {}
 
