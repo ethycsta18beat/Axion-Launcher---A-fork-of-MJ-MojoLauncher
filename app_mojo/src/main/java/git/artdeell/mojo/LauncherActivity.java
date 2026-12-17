@@ -51,6 +51,7 @@ import git.artdeell.mojo.tasks.mojson.MoJsonExtras;
 import git.artdeell.mojo.tasks.AsyncVersionList;
 import git.artdeell.mojo.tasks.mojson.MoJsonDownloader;
 import git.artdeell.mojo.utils.NotificationUtils;
+import git.artdeell.mojo.utils.AxionEditionManager;
 
 public class LauncherActivity extends BaseActivity {
     public static final String SETTING_FRAGMENT_TAG = "SETTINGS_FRAGMENT";
@@ -174,6 +175,7 @@ public class LauncherActivity extends BaseActivity {
         }
 
         IconCacheJanitor.runJanitor();
+        MojoApplication.sExecutorService.submit(() -> AxionEditionManager.applyToAllKnownInstances(this));
 
         getWindow().setBackgroundDrawable(null);
         bindViews();
