@@ -21,33 +21,54 @@ import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
-/** Manages the Axion Edition resource pack for supported Minecraft instances. */
+/** Maintains the bundled Axion Edition overlay for supported Minecraft instances. */
 public final class AxionEditionManager {
     private static final String TAG = "AxionEdition";
     private static final String ASSET_NAME = "AxionEdition.zip";
     private static final String PACK_FILE_NAME = "AxionEdition.zip";
     private static final String PACK_ID = "file/AxionEdition.zip";
+
+    // Accept 26.1–26.4, optionally followed by a loader/build suffix.
+    // Reject 1.26.2 and 26.5.
     private static final Pattern VERSION_PATTERN =
-            Pattern.compile("(?:^|[^0-9])(\\d+)\\.(\\d+)(?:[.-]|$)");
+            Pattern.compile("^(?:[A-Za-z][A-Za-z0-9_-]*[-_])?26\\.([1-4])(?:[-+][A-Za-z0-9._-]*)?$");
 
     private AxionEditionManager() {}
 
-    /** Scan independent instance directories on launcher startup. Shared data is handled at launch. */
+    /**
+     * Check every configured instance on startup. Independent instances get their own copy and
+     * options.txt update. Shared-data instances point to one common game directory, so install
+     * the shared copy if any shared instance supports it; selected-instance compatibility is
+     * applied again immediately before each launch.
+     */
     public static void applyToAllKnownInstances(Context context) {
         try {
+            boolean sharedDirectoryNeedsPack = false;
             for (Instance instance : Instances.loadAllInstances()) {
-                if (!instance.sharedData) {
+                if (instance == null) continue;
+                if (instance.sharedData) {
+                    if (isSupportedVersion(instance.versionId)) {
+                        sharedDirectoryNeedsPack = true;
+                    }
+                } else {
                     applyToInstance(context, instance, instance.versionId);
                 }
             }
+            if (sharedDirectoryNeedsPack) {
+                ensurePackInstalled(context, Instances.SHARED_DATA_DIRECTORY);
+            }
         } catch (Exception e) {
-            Log.e(TAG, "Could not scan instances for Axion Edition", e);
+            Log.e(TAG, "Could not scan all instances for Axion Edition", e);
         }
     }
 
-    /** Apply immediately before launch, including for shared-data instances. */
+    /** Apply or remove the overlay for the instance that is about to launch. */
     public static void applyToInstance(Context context, Instance instance, String versionId) {
-        if (instance == null) return;
+        if (instance == null) {
+            Log.w(TAG, "No selected instance; skipping Axion Edition");
+            return;
+        }
+
         File gameDirectory = instance.getGameDirectory();
         File optionsFile = new File(gameDirectory, "options.txt");
 
@@ -61,43 +82,45 @@ public final class AxionEditionManager {
         }
 
         try {
-            File resourcePacks = new File(gameDirectory, "resourcepacks");
-            if (!resourcePacks.exists() && !resourcePacks.mkdirs()) {
-                throw new IOException("Could not create resourcepacks directory");
-            }
-
-            File packFile = new File(resourcePacks, PACK_FILE_NAME);
-            if (!isValidPack(packFile)) {
-                if (packFile.exists() && !packFile.delete()) {
-                    throw new IOException("Could not replace invalid Axion Edition pack");
-                }
-                Tools.copyAssetFile(context.getAssets(), ASSET_NAME, packFile, true);
-            }
-
+            ensurePackInstalled(context, gameDirectory);
             updatePackSelection(optionsFile, true);
+            Log.i(TAG, "Axion Edition installed and enabled for " + versionId
+                    + " in " + gameDirectory.getAbsolutePath());
         } catch (Exception e) {
-            // A pack installation problem must not prevent Minecraft from launching.
-            Log.e(TAG, "Failed to apply Axion Edition to " + versionId, e);
+            // A pack installation problem must not prevent the normal Minecraft launch.
+            Log.e(TAG, "Failed to install or enable Axion Edition for " + versionId, e);
         }
     }
 
-    private static boolean isSupportedVersion(String versionId) {
+    public static boolean isSupportedVersion(String versionId) {
         if (versionId == null) return false;
-        Matcher matcher = VERSION_PATTERN.matcher(versionId);
-        if (!matcher.find()) return false;
-        try {
-            int major = Integer.parseInt(matcher.group(1));
-            int minor = Integer.parseInt(matcher.group(2));
-            // The supplied pack currently declares min_format 84 (26.1)
-            // and max_format 104 (26.4).
-            return major == 26 && minor >= 1 && minor <= 4;
-        } catch (NumberFormatException ignored) {
-            return false;
+        Matcher matcher = VERSION_PATTERN.matcher(versionId.trim());
+        return matcher.find();
+    }
+
+    private static void ensurePackInstalled(Context context, File gameDirectory) throws IOException {
+        if (gameDirectory == null) throw new IOException("Game directory is unavailable");
+
+        File resourcePacks = new File(gameDirectory, "resourcepacks");
+        if (!resourcePacks.exists() && !resourcePacks.mkdirs()) {
+            throw new IOException("Could not create resourcepacks directory: " + resourcePacks);
+        }
+        if (!resourcePacks.isDirectory()) {
+            throw new IOException("Resource packs path is not a directory: " + resourcePacks);
+        }
+
+        File packFile = new File(resourcePacks, PACK_FILE_NAME);
+        // Refresh from the launcher's private asset on every supported launch. This repairs
+        // deletion, corruption, and replacement of the user-visible copy.
+        Tools.copyAssetFile(context.getAssets(), ASSET_NAME, packFile, true);
+        if (!isValidPack(packFile)) {
+            if (packFile.exists()) packFile.delete();
+            throw new IOException("Bundled Axion Edition archive is missing required pack files");
         }
     }
 
     private static boolean isValidPack(File packFile) {
-        if (!packFile.isFile()) return false;
+        if (!packFile.isFile() || packFile.length() == 0) return false;
         try (ZipFile zip = new ZipFile(packFile)) {
             ZipEntry metadata = zip.getEntry("pack.mcmeta");
             ZipEntry edition = zip.getEntry("assets/minecraft/textures/gui/title/edition.png");
@@ -109,8 +132,8 @@ public final class AxionEditionManager {
     }
 
     /**
-     * Preserve every other selected pack. Minecraft applies later entries over earlier ones,
-     * so Axion Edition is kept at the end of the enabled list for highest priority.
+     * Minecraft applies later enabled packs over earlier ones. Keep Axion Edition last so its
+     * edition.png overrides vanilla and other packs, while preserving unrelated selected packs.
      */
     private static void updatePackSelection(File optionsFile, boolean enable) throws IOException {
         if (!enable && !optionsFile.isFile()) return;
@@ -123,39 +146,34 @@ public final class AxionEditionManager {
             }
         }
 
-        Set<String> enabledPacks = new LinkedHashSet<>();
-        boolean foundResourcePacks = false;
-        boolean changed = false;
-
+        boolean resourcePacksFound = false;
         for (int i = 0; i < lines.size(); i++) {
             String line = lines.get(i);
-            if (!line.startsWith("resourcePacks:")) continue;
-
-            foundResourcePacks = true;
-            String value = line.substring("resourcePacks:".length()).trim();
-            value = value.replace("[", "").replace("]", "");
-            for (String item : value.split(",")) {
-                String id = item.trim();
-                if (id.length() >= 2 && id.startsWith("\"") && id.endsWith("\"")) {
-                    id = id.substring(1, id.length() - 1);
+            if (line.startsWith("resourcePacks:")) {
+                if (resourcePacksFound) {
+                    lines.remove(i--);
+                    continue;
                 }
-                if (!id.isEmpty() && !PACK_ID.equals(id)) enabledPacks.add(id);
+                resourcePacksFound = true;
+                Set<String> packs = parsePackList(line.substring("resourcePacks:".length()));
+                packs.remove(PACK_ID);
+                if (enable) packs.add(PACK_ID);
+                lines.set(i, "resourcePacks:" + formatPackList(packs));
+            } else if (line.startsWith("incompatibleResourcePacks:")) {
+                Set<String> incompatible =
+                        parsePackList(line.substring("incompatibleResourcePacks:".length()));
+                if (incompatible.remove(PACK_ID)) {
+                    lines.set(i, "incompatibleResourcePacks:" + formatPackList(incompatible));
+                }
             }
-
-            if (enable) enabledPacks.add(PACK_ID);
-            String replacement = "resourcePacks:" + formatPackList(enabledPacks);
-            changed = !replacement.equals(line);
-            lines.set(i, replacement);
-            break;
         }
 
-        if (!foundResourcePacks && enable) {
-            enabledPacks.add(PACK_ID);
-            lines.add("resourcePacks:" + formatPackList(enabledPacks));
-            changed = true;
+        if (enable && !resourcePacksFound) {
+            Set<String> packs = new LinkedHashSet<>();
+            packs.add(PACK_ID);
+            lines.add("resourcePacks:" + formatPackList(packs));
         }
 
-        if (!changed) return;
         File parent = optionsFile.getParentFile();
         if (parent != null && !parent.exists() && !parent.mkdirs()) {
             throw new IOException("Could not create game directory for options.txt");
@@ -166,6 +184,40 @@ public final class AxionEditionManager {
                 writer.write('\n');
             }
         }
+    }
+
+    private static Set<String> parsePackList(String value) {
+        Set<String> packs = new LinkedHashSet<>();
+        String normalized = value.trim();
+        if (normalized.startsWith("[") && normalized.endsWith("]")) {
+            normalized = normalized.substring(1, normalized.length() - 1);
+        }
+
+        StringBuilder token = new StringBuilder();
+        boolean quoted = false;
+        boolean escaped = false;
+        List<String> values = new ArrayList<>();
+        for (int i = 0; i < normalized.length(); i++) {
+            char c = normalized.charAt(i);
+            if (escaped) {
+                token.append(c);
+                escaped = false;
+            } else if (c == '\\' && quoted) {
+                escaped = true;
+            } else if (c == '"') {
+                quoted = !quoted;
+            } else if (c == ',' && !quoted) {
+                values.add(token.toString().trim());
+                token.setLength(0);
+            } else {
+                token.append(c);
+            }
+        }
+        if (token.length() > 0) values.add(token.toString().trim());
+        for (String item : values) {
+            if (!item.isEmpty()) packs.add(item);
+        }
+        return packs;
     }
 
     private static String formatPackList(Set<String> packs) {
