@@ -71,7 +71,7 @@ public final class AxionEditionManager {
                 if (packFile.exists() && !packFile.delete()) {
                     throw new IOException("Could not replace invalid Axion Edition pack");
                 }
-                Tools.copyAssetFile(context, ASSET_NAME, packFile, true);
+                Tools.copyAssetFile(context.getAssets(), ASSET_NAME, packFile, true);
             }
 
             updatePackSelection(optionsFile, true);
