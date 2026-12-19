@@ -19,6 +19,7 @@ import java.util.UUID;
 public class Instances {
     private static final File sInstancePath = new File(Tools.DIR_GAME_HOME, "instances");
     public static final File SHARED_DATA_DIRECTORY = new File(Tools.DIR_GAME_HOME, "shared_dir");
+    private static final String PREF_KEY_LAST_LAUNCHED_INSTANCE = "lastLaunchedInstance";
 
     public final List<DisplayInstance> list;
     public final int selectedIndex;
@@ -123,6 +124,21 @@ public class Instances {
                         LauncherPreferences.PREF_KEY_CURRENT_INSTANCE,
                         instance.mInstanceRoot.getName()
                 ).apply();
+    }
+
+    /** Store the instance that most recently reached the game launch stage. */
+    public static void markLastLaunched(Instance instance) {
+        if(instance == null || instance.mInstanceRoot == null) return;
+        LauncherPreferences.DEFAULT_PREF.edit()
+                .putString(PREF_KEY_LAST_LAUNCHED_INSTANCE, instance.mInstanceRoot.getName())
+                .apply();
+    }
+
+    /** Check whether a displayed instance is the most recently launched one. */
+    public static boolean isLastLaunched(DisplayInstance instance) {
+        if(instance == null || instance.mInstanceRoot == null) return false;
+        String lastLaunched = LauncherPreferences.DEFAULT_PREF.getString(PREF_KEY_LAST_LAUNCHED_INSTANCE, "");
+        return instance.mInstanceRoot.getName().equals(lastLaunched);
     }
 
     /**

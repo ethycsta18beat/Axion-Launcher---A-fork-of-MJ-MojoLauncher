@@ -3,6 +3,7 @@
     <!-- App name part -->
     <string name="app_name">Axion Launcher</string>
     <string name="app_short_name">AL</string>
+    <string name="instance_last_launched">Last launched</string>
 
     <!-- Action bar part -->
 

@@ -2,6 +2,10 @@ package git.artdeell.mojo.instances;
 
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -86,11 +90,21 @@ public class InstanceAdapter extends BaseAdapter {
         else if (Instance.VERSION_LATEST_SNAPSHOT.equalsIgnoreCase(versionName))
             versionName = v.getContext().getString(R.string.profiles_latest_snapshot);
 
+        String displayName;
         if (versionName == null && profileName != null)
-            extendedTextView.setText(profileName);
+            displayName = profileName;
         else if (versionName != null && profileName == null)
-            extendedTextView.setText(versionName);
-        else extendedTextView.setText(String.format("%s - %s", profileName, versionName));
+            displayName = versionName;
+        else displayName = String.format("%s - %s", profileName, versionName);
+
+        SpannableStringBuilder displayText = new SpannableStringBuilder(displayName);
+        if(Instances.isLastLaunched(i)) {
+            int labelStart = displayText.length();
+            displayText.append("  · ").append(v.getContext().getString(R.string.instance_last_launched));
+            displayText.setSpan(new RelativeSizeSpan(0.75f), labelStart, displayText.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            displayText.setSpan(new ForegroundColorSpan(Color.rgb(255, 105, 115)), labelStart, displayText.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        extendedTextView.setText(displayText);
 
         // Set selected background if needed
         if(idx == mSelectionIndex && displaySelection) {
